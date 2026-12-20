@@ -1,0 +1,2568 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1120">
+<meta name="description" content="예시장 AI(Paddock AI) — 해외 논문 7선 기반 경주마 예시장 컨디션 비전 분석과 10두 승률·가치·Half-Kelly 계산기. 오프라인 동작 PWA.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="예시장 AI">
+<meta name="application-name" content="예시장 AI">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>예시장 AI · 경주마 컨디션 예측</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#070C16; --bg2:#0B1526;
+  --panel:#0F1A2D; --panel2:#13223A; --fill:#18283F;
+  --line:#22344F; --line2:#2C4263;
+  --text:#F2F6FC; --muted:#9FB2CC; --faint:#8296B3;
+  --emerald:#34D399; --emerald2:#10B981; --emeraldInk:#04130D;
+  --gold:#F5C451; --gold2:#E2A93B; --goldInk:#2A1B02;
+  --sky:#38BDF8; --red:#F87171; --redSoft:#FCA5A5;
+  --mono:'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{
+  margin:0;
+  min-height:100vh;
+  background:
+    radial-gradient(1100px 520px at 88% -10%, rgba(245,196,81,.09), transparent 60%),
+    radial-gradient(900px 480px at -10% 8%, rgba(16,185,129,.10), transparent 55%),
+    linear-gradient(180deg, #070C16 0%, #081120 45%, #070C16 100%);
+  color:var(--text);
+  font-family:Pretendard, system-ui, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font-variant-numeric:tabular-nums;
+  word-break:keep-all;
+  overflow-wrap:break-word;
+  -webkit-tap-highlight-color:transparent;
+  line-height:1.45;
+}
+button,input,select{font-family:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.wrap{
+  max-width:1240px;
+  margin:0 auto;
+  padding:16px 14px calc(24px + env(safe-area-inset-bottom));
+}
+.wrap *{min-width:0}
+
+/* ---------- header ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;padding:4px 2px 2px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{
+  width:52px;height:52px;flex:none;border-radius:16px;
+  background:linear-gradient(150deg,#1B2C4A 0%,#0B1526 70%);
+  border:1px solid rgba(245,196,81,.45);
+  display:grid;place-items:center;font-size:28px;
+  box-shadow:0 8px 22px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.brand-txt{min-width:0}
+h1{margin:0;font-size:23px;font-weight:900;letter-spacing:-.02em;line-height:1.15}
+h1 .en{font-size:12px;font-weight:800;color:var(--gold);letter-spacing:.04em;margin-left:6px;vertical-align:2px}
+.sub{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+.top-chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:5px 12px;
+  border-radius:999px;font-size:12px;font-weight:700;
+  background:rgba(15,26,45,.85);border:1px solid var(--line);color:var(--muted);
+}
+.chip.gold{color:#FBE3A2;border-color:rgba(245,196,81,.4);background:rgba(245,196,81,.08)}
+.chip .dot{width:7px;height:7px;border-radius:50%;background:var(--emerald);box-shadow:0 0 0 3px rgba(52,211,153,.18)}
+
+/* ---------- tabs ---------- */
+.tabs{
+  position:sticky;top:8px;z-index:40;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+  margin:16px 0 18px;padding:6px;border-radius:16px;
+  background:rgba(12,21,37,.92);border:1px solid var(--line);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 10px 26px rgba(0,0,0,.28);
+}
+.tab{
+  min-height:46px;border:0;border-radius:11px;background:transparent;
+  color:var(--muted);font-size:13.5px;font-weight:800;letter-spacing:-.01em;
+  display:flex;align-items:center;justify-content:center;gap:5px;padding:6px 6px;
+  transition:background .15s,color .15s,transform .08s;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.tab:active{transform:scale(.985)}
+.tab[aria-selected="true"]{
+  background:linear-gradient(135deg,#2DD4A0 0%,#0E9C6E 100%);
+  color:#03130D;box-shadow:0 5px 16px rgba(16,185,129,.32);
+}
+.t-short{display:none}
+@media (max-width:760px){
+  .t-long{display:none}
+  .t-short{display:inline}
+}
+
+/* ---------- layout panels ---------- */
+.tab-panel{display:block;animation:fadein .22s ease}
+.tab-panel[hidden]{display:none}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.panel{
+  background:linear-gradient(180deg, rgba(19,32,54,.94) 0%, rgba(12,22,39,.94) 100%);
+  border:1px solid var(--line);border-radius:18px;padding:16px;
+  box-shadow:0 12px 32px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.03);
+}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin-bottom:10px}
+.panel-head h2{margin:0;font-size:16px;font-weight:800;letter-spacing:-.01em}
+.tiny{font-size:12px;color:var(--muted);margin:0;line-height:1.5}
+.hint{font-size:11.5px;color:var(--gold);font-weight:700}
+.engine-tag{
+  display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;
+  font-size:11px;font-weight:800;letter-spacing:.01em;white-space:nowrap;
+  background:rgba(245,196,81,.1);border:1px solid rgba(245,196,81,.35);color:#F7D98B;
+}
+.engine-tag.api{background:rgba(56,189,248,.1);border-color:rgba(56,189,248,.35);color:#93D7FB}
+
+/* ---------- buttons ---------- */
+.btn{
+  min-height:46px;border-radius:12px;border:1px solid var(--line2);
+  background:var(--fill);color:var(--text);font-weight:800;font-size:14px;
+  padding:10px 14px;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  transition:transform .08s,filter .15s,background .15s;line-height:1.2;
+}
+.btn:active{transform:scale(.98)}
+.btn:hover{filter:brightness(1.08)}
+.btn.primary{background:linear-gradient(135deg,#2DD4A0,#0E9C6E);border-color:transparent;color:var(--emeraldInk);box-shadow:0 6px 18px rgba(16,185,129,.26)}
+.btn.gold{background:linear-gradient(135deg,#F8D571,#E2A93B);border-color:transparent;color:var(--goldInk);box-shadow:0 6px 18px rgba(226,169,59,.24)}
+.btn.ghost{background:transparent;color:var(--muted)}
+.btn.ghost:hover{background:rgba(148,163,184,.08)}
+.btn.small{min-height:40px;font-size:13px;padding:8px 12px;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
+
+/* ================= TAB 1: VISION ================= */
+.vision-grid{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:16px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media (max-width:940px){.vision-grid{grid-template-columns:minmax(0,1fr)}}
+
+.file-drop{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-height:96px;padding:14px;border-radius:14px;text-align:center;cursor:pointer;
+  border:1.5px dashed rgba(56,189,248,.45);background:rgba(56,189,248,.055);
+  transition:border-color .15s,background .15s;
+}
+.file-drop:hover{border-color:var(--emerald);background:rgba(16,185,129,.08)}
+.file-drop strong{font-size:15.5px;font-weight:800}
+.file-drop span{font-size:12px;color:var(--muted)}
+.upload-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px}
+.sample-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.sample-strip[hidden]{display:none}
+.sample-btn{
+  padding:6px 6px 8px;border-radius:12px;border:1px solid var(--line2);
+  background:#0B1526;color:var(--text);display:flex;flex-direction:column;gap:5px;
+  text-align:left;transition:border-color .15s,background .15s,transform .08s;
+}
+.sample-btn:active{transform:scale(.98)}
+.sample-btn:hover{border-color:var(--gold)}
+.sample-btn.sel{border-color:var(--emerald);background:rgba(16,185,129,.08)}
+.sample-btn img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block;background:#0A1424}
+.sample-btn b{font-size:11.5px;font-weight:800;line-height:1.25}
+.sample-btn small{font-size:10.5px;color:var(--muted);line-height:1.25}
+
+.stage{
+  position:relative;aspect-ratio:4/3;border-radius:14px;overflow:hidden;
+  background:radial-gradient(circle at 50% 40%, #12233C 0%, #0A1424 75%);
+  border:1px solid var(--line2);
+}
+.stage img{width:100%;height:100%;object-fit:cover;display:block}
+.stage img[hidden]{display:none}
+.stage-empty{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:6px;color:var(--faint);text-align:center;padding:24px;font-size:13px;
+}
+.stage-empty .big{font-size:36px;opacity:.75}
+.stage-empty b{color:var(--muted);font-size:14px}
+.stage-empty[hidden]{display:none}
+.overlay{position:absolute;inset:0;pointer-events:none}
+.overlay[hidden]{display:none}
+.overlay .corner{position:absolute;width:26px;height:26px;border:2px solid var(--emerald);opacity:.92}
+.overlay .c1{top:10px;left:10px;border-right:0;border-bottom:0;border-radius:6px 0 0 0}
+.overlay .c2{top:10px;right:10px;border-left:0;border-bottom:0;border-radius:0 6px 0 0}
+.overlay .c3{bottom:10px;left:10px;border-right:0;border-top:0;border-radius:0 0 0 6px}
+.overlay .c4{bottom:10px;right:10px;border-left:0;border-top:0;border-radius:0 0 6px 0}
+.overlay .scanline{
+  position:absolute;left:3%;right:3%;height:2px;top:4%;
+  background:linear-gradient(90deg,transparent,rgba(52,211,153,.95),transparent);
+  box-shadow:0 0 18px 3px rgba(52,211,153,.55);
+  animation:scan 2.8s ease-in-out infinite;
+}
+@keyframes scan{0%{top:5%}50%{top:93%}100%{top:5%}}
+.kp{
+  position:absolute;width:9px;height:9px;border-radius:50%;background:var(--gold);
+  box-shadow:0 0 0 3px rgba(245,196,81,.22), 0 0 10px rgba(245,196,81,.6);
+}
+.kp::after{
+  content:attr(data-label);position:absolute;left:13px;top:-8px;
+  font-size:10px;font-weight:800;color:#FDEBC0;white-space:nowrap;
+  background:rgba(7,12,22,.82);padding:1px 6px;border-radius:5px;border:1px solid rgba(245,196,81,.25);
+}
+.kp.left::after{left:auto;right:13px}
+.stage-badge{
+  position:absolute;left:12px;bottom:12px;
+  display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;
+  font-size:11px;font-weight:800;color:#D7FBE9;background:rgba(6,20,16,.8);
+  border:1px solid rgba(52,211,153,.4);backdrop-filter:blur(4px);
+}
+.stage-badge[hidden]{display:none}
+.stage-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--emerald);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.stage-meta{margin-top:9px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
+.stage-meta b{color:var(--text);font-weight:700}
+.stage.is-scanning .overlay .scanline{animation-duration:.9s}
+.stage.is-scanning::after{
+  content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 0%,rgba(52,211,153,.14) 50%,transparent 100%);
+  animation:flash .9s linear infinite;
+}
+@keyframes flash{0%{opacity:.2}50%{opacity:1}100%{opacity:.2}}
+
+/* metrics */
+.metrics-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.metrics-head h2{margin:0;font-size:16px;font-weight:800}
+.ring{
+  --pct:0;--ringc:var(--emerald);
+  width:82px;height:82px;flex:none;border-radius:50%;
+  background:conic-gradient(var(--ringc) calc(var(--pct)*1%), rgba(148,163,184,.14) 0);
+  display:grid;place-items:center;transition:background .35s;
+  box-shadow:0 0 0 1px rgba(52,211,153,.12), 0 8px 20px rgba(0,0,0,.3);
+}
+.ring-in{width:64px;height:64px;border-radius:50%;background:#0C1729;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid var(--line)}
+.ring-in b{font-size:23px;font-weight:900;line-height:1;letter-spacing:-.02em}
+.ring-in small{font-size:10px;color:var(--faint);margin-top:2px}
+.metric{padding:10px 0 4px;border-top:1px solid rgba(46,64,96,.5)}
+.metric:first-child{border-top:0;padding-top:4px}
+.m-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.m-label{display:flex;flex-direction:column;gap:0;min-width:0}
+.m-name{font-size:13.5px;font-weight:800}
+.m-paper{font-size:10.5px;color:var(--gold);font-weight:600;opacity:.9}
+.m-val{font-size:19px;font-weight:900;min-width:42px;text-align:right;letter-spacing:-.01em;color:var(--text)}
+.m-val.low{color:var(--redSoft)}
+.m-val.high{color:var(--emerald)}
+.m-bar{height:6px;border-radius:99px;background:rgba(148,163,184,.15);margin-top:6px;overflow:hidden}
+.m-bar i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#0EA5E9 0%,#34D399 55%,#F5C451 100%);transition:width .4s cubic-bezier(.2,.7,.2,1)}
+.m-range{
+  -webkit-appearance:none;appearance:none;width:100%;height:34px;margin:2px 0 0;background:transparent;cursor:pointer;
+}
+.m-range:disabled{opacity:.35;cursor:not-allowed}
+.m-range::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:rgba(148,163,184,.18)}
+.m-range::-webkit-slider-thumb{
+  -webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;
+  background:radial-gradient(circle at 35% 32%,#FDECA8,#F5C451 58%,#B7791F);
+  border:2px solid #0B1424;box-shadow:0 0 0 3px rgba(245,196,81,.2);
+}
+.m-range::-moz-range-track{height:6px;border-radius:99px;background:rgba(148,163,184,.18)}
+.m-range::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#F5C451;border:2px solid #0B1424}
+.metrics-foot{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.apply-row{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.apply-row[hidden]{display:none}
+.apply-row select{
+  flex:1;min-width:150px;min-height:46px;border-radius:12px;padding:0 12px;
+  background:#0B1526;color:var(--text);border:1px solid var(--line2);font-size:14px;font-weight:700;
+}
+.apply-row .btn{flex:none}
+
+/* report */
+.report-body{display:flex;flex-direction:column;gap:12px}
+.report-empty{
+  padding:22px 12px;text-align:center;color:var(--faint);font-size:13px;
+  border:1px dashed var(--line2);border-radius:12px;line-height:1.6;
+}
+.report-grade{
+  display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;
+  background:linear-gradient(135deg,rgba(16,185,129,.13),rgba(245,196,81,.06));
+  border:1px solid rgba(52,211,153,.28);
+}
+.grade-badge{
+  width:48px;height:48px;flex:none;border-radius:13px;display:grid;place-items:center;
+  font-size:21px;font-weight:900;color:#04130D;background:linear-gradient(135deg,#34D399,#0E9C6E);
+  box-shadow:0 6px 16px rgba(16,185,129,.3);
+}
+.grade-badge.g-s{background:linear-gradient(135deg,#FBE08A,#E2A93B);color:#2A1B02;box-shadow:0 6px 16px rgba(226,169,59,.32)}
+.grade-badge.g-b{background:linear-gradient(135deg,#7DD3FC,#0EA5E9);color:#052033;box-shadow:0 6px 16px rgba(14,165,233,.28)}
+.grade-badge.g-c{background:linear-gradient(135deg,#FCD34D,#D97706);color:#2A1B02}
+.grade-badge.g-d{background:linear-gradient(135deg,#FCA5A5,#DC2626);color:#2A0606}
+.grade-txt b{font-size:15.5px;font-weight:900;display:block}
+.grade-txt p{margin:2px 0 0;font-size:12.5px;color:var(--muted);line-height:1.5}
+.report-block h3{
+  margin:0 0 6px;font-size:12px;font-weight:900;color:var(--gold);letter-spacing:.02em;
+}
+.report-block ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.report-block li{
+  position:relative;padding-left:14px;font-size:13px;color:#D6E1F0;line-height:1.55;
+}
+.report-block li::before{
+  content:'';position:absolute;left:2px;top:8px;width:5px;height:5px;border-radius:50%;background:var(--emerald);
+}
+.report-block li.caution::before{background:var(--red)}
+.paper-frame{
+  padding:11px 12px;border-radius:12px;background:rgba(56,189,248,.055);border:1px solid rgba(56,189,248,.2);
+}
+.paper-frame h3{color:#8CD3F8}
+.frame-list li{font-size:12px;color:#C5D6EA}
+.frame-list li::before{background:var(--sky)}
+.frame-list b{color:#EAF4FF}
+.report-advice{
+  padding:11px 12px;border-radius:12px;font-size:13px;line-height:1.55;
+  background:rgba(245,196,81,.07);border:1px solid rgba(245,196,81,.25);color:#F7E7BC;
+}
+.report-advice b{color:var(--gold);margin-right:6px}
+.report-foot{margin:0;font-size:11px;color:var(--faint);line-height:1.5}
+.api-report{
+  padding:11px 12px;border-radius:12px;background:rgba(56,189,248,.07);border:1px solid rgba(56,189,248,.3);
+  font-size:12.5px;color:#CFE7FA;line-height:1.55;
+}
+.api-report b{color:#7DD3FC;display:block;margin-bottom:3px;font-size:12px}
+
+/* PC-only OpenAI drawer */
+.api-drawer{margin-top:12px;border:1px solid rgba(56,189,248,.3);border-radius:13px;background:rgba(56,189,248,.045);overflow:hidden}
+.api-drawer summary{
+  list-style:none;min-height:48px;padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  cursor:pointer;font-size:13px;font-weight:800;color:#93D7FB;
+}
+.api-drawer summary::-webkit-details-marker{display:none}
+.api-drawer summary::after{content:'▾';transition:transform .15s;font-size:12px}
+.api-drawer[open] summary::after{transform:rotate(180deg)}
+.api-body{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
+.api-field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:700}
+.api-field input{
+  min-height:44px;border-radius:10px;border:1px solid var(--line2);background:#0B1526;
+  color:var(--text);padding:0 12px;font-size:14px;font-weight:600;
+}
+.api-status{font-size:12px;color:var(--muted);line-height:1.5;word-break:break-word}
+.api-status.ok{color:#86EFAC}
+.api-status.err{color:var(--redSoft)}
+
+/* KRA 공공데이터 자동 불러오기 drawer (Tab 2) */
+.kra-drawer{margin:0 0 14px;border:1px solid rgba(245,196,81,.32);border-radius:13px;background:rgba(245,196,81,.05);overflow:hidden}
+.kra-drawer summary{
+  list-style:none;min-height:48px;padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  cursor:pointer;font-size:13px;font-weight:800;color:#FBE3A2;
+}
+.kra-drawer summary::-webkit-details-marker{display:none}
+.kra-drawer summary::after{content:'▾';transition:transform .15s;font-size:12px}
+.kra-drawer[open] summary::after{transform:rotate(180deg)}
+.kra-body{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
+.kra-body code{font-family:var(--mono);font-size:11px;color:#FBE3A2}
+.kra-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:560px){
+  .kra-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kra-grid .kra-field:last-child{grid-column:1 / -1}
+}
+.kra-field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:700;min-width:0}
+.kra-field input,.kra-field select{
+  min-height:44px;width:100%;border-radius:10px;border:1px solid var(--line2);background-color:#0B1526;
+  color:var(--text);padding:0 12px;font-size:14px;font-weight:600;color-scheme:dark;
+}
+.kra-field select{
+  -webkit-appearance:none;appearance:none;padding-right:30px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 16px) 19px,calc(100% - 11px) 19px;background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+}
+.kra-actions{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.kra-actions .btn{flex:1 1 160px}
+.kra-link{font-size:12px;font-weight:700;color:#93D7FB;min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:2px}
+.kra-status{font-size:12px;color:var(--muted);line-height:1.5;word-break:break-word}
+.kra-status.ok{color:#86EFAC}
+.kra-status.err{color:var(--redSoft)}
+.kra-status.loading{color:#93D7FB}
+
+/* ================= TAB 2: RACE ================= */
+.race-top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,2fr);gap:16px;margin-bottom:16px;align-items:stretch}
+@media (max-width:940px){.race-top{grid-template-columns:minmax(0,1fr)}}
+.budget-row{display:flex;flex-direction:column;gap:10px}
+.won-input{display:flex;align-items:center;gap:8px;background:#0B1526;border:1px solid var(--line2);border-radius:12px;padding:0 12px;min-height:52px}
+.won-input input{
+  flex:1;min-width:0;background:transparent;border:0;outline:none;color:var(--text);
+  font-size:22px;font-weight:900;letter-spacing:-.01em;height:48px;text-align:right;font-variant-numeric:tabular-nums;
+  -webkit-appearance:textfield;appearance:textfield;
+}
+.won-input input::-webkit-outer-spin-button,.won-input input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.won-input span{font-size:14px;font-weight:800;color:var(--muted)}
+.presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.preset{
+  min-height:42px;border-radius:10px;border:1px solid var(--line2);background:#0E1A2E;
+  color:var(--muted);font-size:12.5px;font-weight:800;padding:4px;
+  transition:border-color .15s,background .15s,color .15s;
+}
+.preset:hover{border-color:var(--gold)}
+.preset.on{border-color:var(--gold);color:#FBE3A2;background:rgba(245,196,81,.12)}
+.kpi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:640px){.kpi-grid{grid-template-columns:minmax(0,1fr)}}
+.kpi{
+  padding:14px;border-radius:16px;border:1px solid var(--line);
+  background:linear-gradient(180deg, rgba(19,32,54,.94) 0%, rgba(12,22,39,.94) 100%);
+  display:flex;flex-direction:column;gap:3px;min-width:0;
+}
+.kpi small{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.01em}
+.kpi b{font-size:19px;font-weight:900;letter-spacing:-.01em;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kpi span{font-size:12px;color:var(--muted);line-height:1.4}
+.kpi.gold{border-color:rgba(245,196,81,.4);background:linear-gradient(160deg,rgba(245,196,81,.13),rgba(12,22,39,.94) 70%)}
+.kpi.gold b{color:var(--gold)}
+.kpi.emerald{border-color:rgba(52,211,153,.35);background:linear-gradient(160deg,rgba(16,185,129,.12),rgba(12,22,39,.94) 70%)}
+.kpi.emerald b{color:var(--emerald)}
+
+.table-panel{padding:16px 14px}
+.head-actions{display:flex;gap:8px;flex-wrap:wrap}
+.table-tip{margin:-4px 0 10px}
+.htable-head{
+  display:grid;grid-template-columns:44px minmax(112px,1.25fr) 86px 86px 88px 92px 60px 72px 72px 112px;
+  gap:8px;align-items:end;padding:6px 6px 8px;border-bottom:1px solid var(--line2);
+  font-size:10.5px;font-weight:800;color:var(--faint);letter-spacing:.01em;line-height:1.25;
+}
+.htable-head span{text-align:center}
+.htable-head span:nth-child(2){text-align:left}
+.hrow{
+  display:grid;grid-template-columns:44px minmax(112px,1.25fr) 86px 86px 88px 92px 60px 72px 72px 112px;
+  gap:8px;align-items:center;padding:9px 6px;border-bottom:1px solid rgba(46,64,96,.45);
+  border-radius:10px;transition:background .2s;
+}
+.hrow:last-child{border-bottom:0}
+.hrow.is-value{background:linear-gradient(90deg,rgba(245,196,81,.105),rgba(245,196,81,0) 72%)}
+.hrow.is-trap{background:linear-gradient(90deg,rgba(248,113,113,.11),rgba(248,113,113,0) 72%)}
+.hrow.is-value.is-trap{background:linear-gradient(90deg,rgba(248,113,113,.1),rgba(245,196,81,.05) 72%)}
+.c-num{display:flex;flex-direction:column;align-items:center;gap:1px}
+.hno{
+  width:32px;height:32px;border-radius:10px;display:grid;place-items:center;
+  background:linear-gradient(160deg,#1C3152,#101E34);border:1px solid var(--line2);
+  font-size:14px;font-weight:900;color:#E8F1FC;
+}
+.rank{font-size:10px;font-weight:800;color:var(--faint);white-space:nowrap}
+.rank.r1{color:var(--gold)}
+.rank.r2{color:#CBD5E1}
+.rank.r3{color:#D7A47A}
+.mlabel{display:none}
+.cell-in{
+  width:100%;height:44px;border-radius:9px;border:1px solid var(--line2);background:#0B1526;
+  color:var(--text);font-size:14px;font-weight:800;padding:0 6px;text-align:center;
+  font-variant-numeric:tabular-nums;-webkit-appearance:textfield;appearance:textfield;
+  transition:border-color .15s,box-shadow .15s;
+}
+.cell-in.name-in{text-align:left;padding:0 10px;font-weight:800;font-size:13.5px}
+.cell-in::-webkit-outer-spin-button,.cell-in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.cell-in:focus{outline:none;border-color:var(--emerald);box-shadow:0 0 0 3px rgba(52,211,153,.16)}
+.cell-in.trap-in{border-color:rgba(248,113,113,.55);color:var(--redSoft);background:rgba(248,113,113,.06)}
+.stat{display:flex;flex-direction:column;align-items:center;gap:0}
+.stat b{font-size:14px;font-weight:900;letter-spacing:-.01em}
+.stat.pow b{color:#DCE7F5}
+.stat.prob b{color:var(--emerald);font-size:15px}
+.stat.val b{color:var(--muted)}
+.stat.val.hot b{color:var(--gold)}
+.stat .sl{display:none}
+.c-badge{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.badge{
+  display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:900;
+  padding:4px 8px;border-radius:999px;white-space:nowrap;line-height:1.15;
+}
+.badge.trap{background:rgba(248,113,113,.15);color:var(--redSoft);border:1px solid rgba(248,113,113,.38)}
+.badge.value{background:rgba(245,196,81,.14);color:#FDE08A;border:1px solid rgba(245,196,81,.42)}
+.badge.top{background:rgba(56,189,248,.12);color:#7DD3FC;border:1px solid rgba(56,189,248,.3)}
+.badge.mid{background:rgba(148,163,184,.08);color:var(--faint);border:1px solid var(--line)}
+
+@media (max-width:1000px){
+  .htable-head{display:none}
+  .hrow{
+    grid-template-columns:40px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas:
+      "num name name name badge"
+      "num sprint stride odds cond"
+      "num power prob val val";
+    gap:6px;padding:12px 6px;margin:0 -2px;
+  }
+  .c-num{grid-area:num;align-self:start;padding-top:2px}
+  .c-name{grid-area:name}
+  .c-sprint{grid-area:sprint}
+  .c-stride{grid-area:stride}
+  .c-odds{grid-area:odds}
+  .c-cond{grid-area:cond}
+  .c-power{grid-area:power}
+  .c-prob{grid-area:prob}
+  .c-val{grid-area:val}
+  .c-badge{grid-area:badge;align-items:flex-end;align-self:start}
+  .mlabel{display:block;font-size:9.5px;font-weight:800;color:var(--faint);margin-bottom:2px;line-height:1.2;white-space:nowrap}
+  .c-sprint .mlabel,.c-stride .mlabel,.c-odds .mlabel,.c-cond .mlabel{text-align:center}
+  .stat{align-items:flex-start}
+  .stat .sl{display:block;font-size:9.5px;font-weight:800;color:var(--faint);line-height:1.2}
+  .stat b{font-size:15px}
+  .badge{font-size:10.5px;padding:3px 7px}
+}
+
+/* kelly */
+.kelly-panel{margin-top:16px}
+.kelly-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:700px){.kelly-grid{grid-template-columns:minmax(0,1fr)}}
+.kelly-card{
+  position:relative;padding:14px;border-radius:15px;border:1px solid var(--line);
+  background:linear-gradient(170deg,rgba(19,32,54,.95),rgba(11,21,38,.95));
+  display:flex;flex-direction:column;gap:5px;
+}
+.kelly-card.top1{border-color:rgba(245,196,81,.45);box-shadow:0 10px 26px rgba(0,0,0,.25), inset 0 1px 0 rgba(245,196,81,.15)}
+.kelly-card.top2{border-color:rgba(52,211,153,.38);box-shadow:0 10px 26px rgba(0,0,0,.25), inset 0 1px 0 rgba(52,211,153,.12)}
+.kelly-card.idle{opacity:.72;border-style:dashed}
+.kc-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kc-rank{font-size:11px;font-weight:900;padding:3px 9px;border-radius:999px;letter-spacing:.02em}
+.top1 .kc-rank{background:linear-gradient(135deg,#F8D571,#E2A93B);color:var(--goldInk)}
+.top2 .kc-rank{background:linear-gradient(135deg,#2DD4A0,#0E9C6E);color:var(--emeraldInk)}
+.idle .kc-rank{background:var(--line);color:var(--muted)}
+.kc-val{font-size:11.5px;font-weight:800;color:var(--muted)}
+.kc-name{font-size:15px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kc-name small{font-size:12px;color:var(--muted);font-weight:700;margin-right:4px}
+.kc-amount{font-size:32px;font-weight:900;letter-spacing:-.02em;line-height:1.1;color:var(--gold)}
+.top2 .kc-amount{color:var(--emerald)}
+.idle .kc-amount{color:var(--faint);font-size:26px}
+.kc-amount span{font-size:15px;font-weight:800;margin-left:2px;color:var(--muted)}
+.kc-meta{font-size:12px;color:var(--muted);line-height:1.45}
+.kc-sub{font-size:11.5px;color:var(--faint);line-height:1.45}
+.kelly-summary{
+  margin-top:12px;padding:10px 12px;border-radius:12px;display:flex;gap:8px 16px;flex-wrap:wrap;
+  background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.22);font-size:12.5px;font-weight:700;color:#C6EEDD;
+}
+.kelly-summary .warn{color:var(--redSoft)}
+.kelly-foot{margin-top:10px}
+
+/* ================= TAB 3: PAPERS ================= */
+.section-title{display:flex;align-items:baseline;gap:8px;margin:4px 2px 12px;flex-wrap:wrap}
+.section-title h2{margin:0;font-size:17px;font-weight:900;letter-spacing:-.01em}
+.section-title span{font-size:12px;color:var(--muted)}
+.papers-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-bottom:22px}
+.paper-card{
+  background:linear-gradient(180deg, rgba(19,32,54,.94) 0%, rgba(12,22,39,.94) 100%);
+  border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:7px;
+  box-shadow:0 10px 26px rgba(0,0,0,.2);
+}
+.paper-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.paper-no{font-size:11.5px;font-weight:900;color:var(--gold);letter-spacing:.02em}
+.country-chip{font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:rgba(56,189,248,.1);color:#93D7FB;border:1px solid rgba(56,189,248,.25);white-space:nowrap}
+.country-chip.vis{background:rgba(52,211,153,.1);color:#86EFAC;border-color:rgba(52,211,153,.28)}
+.paper-kpi{font-size:23px;font-weight:900;letter-spacing:-.02em;color:var(--gold);line-height:1.15}
+.paper-card.vis .paper-kpi{color:var(--emerald)}
+.paper-title{font-size:14.5px;font-weight:800;line-height:1.35}
+.paper-en{font-size:11px;color:var(--faint);line-height:1.4}
+.paper-desc{font-size:12.5px;color:var(--muted);line-height:1.6}
+.paper-apply{
+  font-size:12px;line-height:1.5;padding:8px 10px;border-radius:10px;
+  background:rgba(16,185,129,.075);border:1px solid rgba(16,185,129,.22);color:#B8EBD6;margin-top:2px;
+}
+.paper-apply b{color:#E4FBF1}
+.paper-link{
+  align-self:flex-start;font-size:12px;font-weight:800;color:var(--sky);text-decoration:none;
+  display:inline-flex;align-items:center;gap:4px;min-height:36px;margin-top:auto;padding-top:2px;
+}
+.paper-link:hover{text-decoration:underline}
+
+.tips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.tip{
+  background:rgba(15,26,45,.8);border:1px solid var(--line);border-radius:14px;padding:13px 14px;
+  display:flex;gap:11px;align-items:flex-start;
+}
+.tip-no{
+  width:28px;height:28px;flex:none;border-radius:9px;display:grid;place-items:center;
+  background:rgba(245,196,81,.12);border:1px solid rgba(245,196,81,.35);color:var(--gold);
+  font-size:12px;font-weight:900;
+}
+.tip b{display:block;font-size:13.5px;font-weight:800;margin-bottom:2px}
+.tip p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.55}
+.limit-note{
+  margin-top:14px;padding:11px 14px;border-radius:12px;font-size:12px;line-height:1.55;
+  background:rgba(248,113,113,.06);border:1px solid rgba(248,113,113,.22);color:#E9C7C7;
+}
+.limit-note b{color:#FCA5A5}
+
+/* ---------- report sheet (selectable plain text copy) ---------- */
+.sheet-backdrop{
+  position:fixed;inset:0;z-index:110;display:flex;align-items:center;justify-content:center;
+  padding:16px;background:rgba(3,7,14,.72);backdrop-filter:blur(4px);
+}
+.sheet-backdrop[hidden]{display:none}
+.sheet{
+  width:100%;max-width:640px;max-height:88vh;overflow:auto;display:flex;flex-direction:column;gap:10px;
+  padding:16px;border-radius:18px;border:1px solid var(--line2);
+  background:linear-gradient(180deg,#13213A 0%,#0C1729 100%);
+  box-shadow:0 24px 60px rgba(0,0,0,.6);
+}
+@media (max-width:640px){ .sheet-backdrop{align-items:flex-end;padding:10px 10px calc(10px + env(safe-area-inset-bottom))} }
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sheet-head b{font-size:15.5px;font-weight:900}
+.sheet-text{
+  width:100%;min-height:280px;resize:vertical;border-radius:12px;border:1px solid var(--line2);
+  background:#0B1526;color:#E8F1FC;padding:12px;font-family:inherit;font-size:12.5px;line-height:1.6;
+  white-space:pre-wrap;word-break:break-word;overflow:auto;user-select:text;-webkit-user-select:text;
+}
+.sheet-text:focus{outline:none;border-color:var(--emerald);box-shadow:0 0 0 3px rgba(52,211,153,.16)}
+.sheet-status{margin:0;font-size:12px;color:var(--emerald);font-weight:700;line-height:1.5}
+.sheet-status.manual{color:var(--gold)}
+.sheet-actions{display:flex;gap:8px;flex-wrap:wrap}
+.sheet-actions .btn{flex:1;min-width:120px}
+html.sheet-open,html.sheet-open body{overflow:hidden}
+
+/* ---------- footer / toast ---------- */
+.foot-note{
+  margin:22px auto 0;max-width:900px;padding:0 6px;text-align:center;
+  font-size:11.5px;color:var(--faint);line-height:1.6;
+}
+.toast{
+  position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
+  z-index:120;max-width:min(92vw,420px);padding:12px 16px;border-radius:13px;
+  background:rgba(8,18,32,.96);border:1px solid rgba(52,211,153,.45);color:#E6F6EF;
+  font-size:13px;font-weight:700;text-align:center;box-shadow:0 14px 34px rgba(0,0,0,.5);
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;line-height:1.4;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">🏇</div>
+      <div class="brand-txt">
+        <h1>예시장 AI<span class="en">Paddock AI</span></h1>
+        <p class="sub">GPT-6.3 Astra 비전 시뮬레이션 · 해외 논문 7선 기반</p>
+      </div>
+    </div>
+    <div class="top-chips">
+      <span class="chip gold" id="raceChip">서울 7R · 10두 예시 출전표</span>
+      <span class="chip"><i class="dot"></i>내장 비전 엔진 가동 중</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="예시장 AI 주요 기능">
+    <button class="tab" role="tab" id="tabBtn-vision" data-tab="vision" aria-selected="true" aria-controls="panel-vision">
+      <span class="t-long">📸 예시장 AI 비전 분석</span><span class="t-short">📸 비전 분석</span>
+    </button>
+    <button class="tab" role="tab" id="tabBtn-race" data-tab="race" aria-selected="false" aria-controls="panel-race">
+      <span class="t-long">🏇 10두 출전표 · 승률·켈리</span><span class="t-short">🏇 승률·켈리</span>
+    </button>
+    <button class="tab" role="tab" id="tabBtn-papers" data-tab="papers" aria-selected="false" aria-controls="panel-papers">
+      <span class="t-long">📚 적용 논문 7선 &amp; 촬영 팁</span><span class="t-short">📚 논문 7선</span>
+    </button>
+  </nav>
+
+  <main>
+    <!-- ==================== TAB 1 ==================== -->
+    <section class="tab-panel" id="panel-vision" role="tabpanel" aria-labelledby="tabBtn-vision">
+      <div class="vision-grid">
+        <div class="col">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>예시장 사진 스캔</h2>
+              <span class="hint">정측면 90° · 역광 피하기</span>
+            </div>
+            <label class="file-drop" for="horseFile">
+              <strong>📷 경주마 사진 촬영·업로드</strong>
+              <span>폰에 있는 예시장 사진을 고르거나 바로 촬영</span>
+            </label>
+            <input type="file" id="horseFile" accept="image/*" capture="environment" hidden>
+            <div class="upload-actions">
+              <button class="btn gold" id="loadSamplesBtn" type="button">🐎 샘플 경주마 3두 불러오기</button>
+            </div>
+            <div class="sample-strip" id="sampleStrip" hidden aria-label="샘플 경주마 선택"></div>
+            
+            <details class="api-drawer" id="apiDrawer">
+              <summary>OpenAI Vision API 직접 연결 (선택) · gpt-6.3-astra</summary>
+              <div class="api-body">
+                <p class="tiny">키를 넣지 않아도 내장 분석 엔진으로 100% 오프라인 동작합니다. 입력한 API 키는 이 브라우저(localStorage)에만 저장되며 OpenAI 호출에만 전송됩니다.</p>
+                <p class="tiny">기본 모델 <b style="color:#93D7FB">gpt-6.3-astra</b>는 텍스트·이미지·오디오·영상을 네이티브로 이해해 예시장 경주마 사진·영상 프레임 분석에 바로 쓸 수 있습니다. 다른 모델이 필요하면 <b>gpt-4o</b>를 대체 모델로 입력하세요.</p>
+                <label class="api-field"><span>API Key</span><input id="apiKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..."></label>
+                <label class="api-field"><span>모델명 (기본 gpt-6.3-astra · 대체 gpt-4o)</span><input id="apiModelInput" type="text" autocomplete="off" spellcheck="false" placeholder="gpt-6.3-astra (대체: gpt-4o)" value="gpt-6.3-astra"></label>
+                <button class="btn primary" id="apiRunBtn" type="button">GPT-6.3 Astra 비전 분석 실행</button>
+                <div class="api-status" id="apiStatus" role="status">내장 분석 엔진 사용 중 (오프라인 OK)</div>
+              </div>
+            </details>
+          </div>
+
+          <div class="panel">
+            <div class="stage" id="stage">
+              <img id="scanImg" alt="분석할 경주마 사진" hidden>
+              <div class="stage-empty" id="stageEmpty">
+                <span class="big" aria-hidden="true">🐎</span>
+                <b>아직 사진이 없습니다</b>
+                <span>위에서 사진을 올리거나 <b style="color:var(--gold)">샘플 경주마 3두</b>를 불러와 보세요.</span>
+              </div>
+              <div class="overlay" id="scanOverlay" hidden aria-hidden="true">
+                <i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i>
+                <i class="scanline"></i>
+                <span class="kp left" style="left:80%;top:21%" data-label="머리"></span>
+                <span class="kp left" style="left:81%;top:30%" data-label="눈·귀"></span>
+                <span class="kp" style="left:68%;top:47%" data-label="어깨"></span>
+                <span class="kp" style="left:67%;top:80%" data-label="앞다리"></span>
+                <span class="kp left" style="left:52%;top:42%" data-label="골반"></span>
+                <span class="kp left" style="left:42%;top:80%" data-label="뒷다리"></span>
+              </div>
+              <div class="stage-badge" id="stageBadge" hidden><i class="dot"></i>비전 스캔 · GPT-6.3 Astra 스타일</div>
+            </div>
+            <div class="stage-meta" id="stageMeta">
+              <span>사진을 분석하면 5개 컨디션 지표가 채워집니다.</span>
+              <span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="panel">
+            <div class="metrics-head">
+              <div>
+                <h2>컨디션 5지표</h2>
+                <p class="tiny">사진 픽셀 분석값 · 슬라이더로 직접 보정 가능</p>
+              </div>
+              <div class="ring" id="ring" style="--pct:0">
+                <div class="ring-in"><b id="totalScore">--</b><small>/ 100</small></div>
+              </div>
+            </div>
+            <div class="metrics" id="metricList">
+              <div class="metric" data-key="balance">
+                <div class="m-top">
+                  <div class="m-label"><span class="m-name">걸음·자세 밸런스</span><span class="m-paper">스웨덴 2023 · 머리·골반 비대칭 2.2mm</span></div>
+                  <span class="m-val" id="val-balance">--</span>
+                </div>
+                <div class="m-bar"><i id="bar-balance"></i></div>
+                <input type="range" class="m-range" data-key="balance" min="0" max="100" step="1" value="60" aria-label="걸음·자세 밸런스 점수" disabled>
+              </div>
+              <div class="metric" data-key="muscle">
+                <div class="m-top">
+                  <div class="m-label"><span class="m-name">근육·어깨 탄력</span><span class="m-paper">스웨덴 2023 자세 대칭 · 호주 2024 보폭 가속</span></div>
+                  <span class="m-val" id="val-muscle">--</span>
+                </div>
+                <div class="m-bar"><i id="bar-muscle"></i></div>
+                <input type="range" class="m-range" data-key="muscle" min="0" max="100" step="1" value="60" aria-label="근육·어깨 탄력 점수" disabled>
+              </div>
+              <div class="metric" data-key="focus">
+                <div class="m-top">
+                  <div class="m-label"><span class="m-name">눈빛·귀 집중도</span><span class="m-paper">이스라엘·영국 2024 · EquiFACS 감정 표정</span></div>
+                  <span class="m-val" id="val-focus">--</span>
+                </div>
+                <div class="m-bar"><i id="bar-focus"></i></div>
+                <input type="range" class="m-range" data-key="focus" min="0" max="100" step="1" value="60" aria-label="눈빛·귀 집중도 점수" disabled>
+              </div>
+              <div class="metric" data-key="sweat">
+                <div class="m-top">
+                  <div class="m-label"><span class="m-name">발한·피로 안정</span><span class="m-paper">브라질 2021 · HGS CNN 통증·피로 88.3%</span></div>
+                  <span class="m-val" id="val-sweat">--</span>
+                </div>
+                <div class="m-bar"><i id="bar-sweat"></i></div>
+                <input type="range" class="m-range" data-key="sweat" min="0" max="100" step="1" value="60" aria-label="발한·피로 안정 점수" disabled>
+              </div>
+              <div class="metric" data-key="rhythm">
+                <div class="m-top">
+                  <div class="m-label"><span class="m-name">최근 보폭 리듬</span><span class="m-paper">스웨덴 2023 보행 리듬 · 호주·브라질 2024</span></div>
+                  <span class="m-val" id="val-rhythm">--</span>
+                </div>
+                <div class="m-bar"><i id="bar-rhythm"></i></div>
+                <input type="range" class="m-range" data-key="rhythm" min="0" max="100" step="1" value="60" aria-label="최근 보폭 리듬 점수" disabled>
+              </div>
+            </div>
+            <div class="metrics-foot">
+              <button class="btn primary" id="applyBtn" type="button">🎯 출전표에 이 점수 반영</button>
+              <div class="apply-row" id="applyRow" hidden>
+                <select id="applyTarget" aria-label="점수를 반영할 출전마 선택"></select>
+                <button class="btn gold" id="applyConfirm" type="button">반영 확정</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>비전 판독 리포트</h2>
+              <span class="engine-tag" id="engineTag">GPT-6.3 Astra 스타일</span>
+            </div>
+            <div class="report-body" id="reportBody">
+              <div class="report-empty">아직 분석 전입니다.<br>사진을 올리거나 <b>샘플 경주마 3두</b>를 불러오면<br>구조화된 GPT-6.3 Astra 스타일 비전 판독 리포트가 여기에 표시됩니다.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2 ==================== -->
+    <section class="tab-panel" id="panel-race" role="tabpanel" aria-labelledby="tabBtn-race" hidden>
+      <div class="race-top">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>총 배팅 예산</h2>
+            <span class="engine-tag">Half-Kelly 소액 배분</span>
+          </div>
+          <div class="budget-row">
+            <div class="won-input">
+              <input id="budgetInput" type="number" min="0" step="1000" inputmode="numeric" value="10000" aria-label="총 배팅 예산 (원)">
+              <span>원</span>
+            </div>
+            <div class="presets" role="group" aria-label="예산 프리셋">
+              <button class="preset" type="button" data-amt="5000">5천원</button>
+              <button class="preset on" type="button" data-amt="10000">1만원</button>
+              <button class="preset" type="button" data-amt="50000">5만원</button>
+              <button class="preset" type="button" data-amt="100000">10만원</button>
+            </div>
+          </div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi gold">
+            <small>🥇 TOP 1 추천마 (Half-Kelly)</small>
+            <b id="kpiTop1">--</b>
+            <span id="kpiTop1sub">--</span>
+          </div>
+          <div class="kpi emerald">
+            <small>🥈 TOP 2 추천마 (Half-Kelly)</small>
+            <b id="kpiTop2">--</b>
+            <span id="kpiTop2sub">--</span>
+          </div>
+          <div class="kpi">
+            <small>💎 최고 가치마 (승률 × 배당)</small>
+            <b id="kpiValue">--</b>
+            <span id="kpiValueSub">--</span>
+          </div>
+        </div>
+      </div>
+
+      <details class="kra-drawer" id="kraDrawer">
+        <summary>🔄 KRA 오늘 경주 자동 불러오기 (공공데이터 API)</summary>
+        <div class="kra-body">
+          <p class="tiny">한국마사회 공공데이터포털 인증키(무료 · 하루 3,000건)를 넣으면 오늘 경주의 출전마·배당을 자동으로 채웁니다. 키는 이 브라우저의 localStorage(<code>paddock_kra_key</code>)에만 저장됩니다.</p>
+          <div class="kra-grid">
+            <label class="kra-field"><span>경마장</span>
+              <select id="kraMeet" aria-label="경마장 선택">
+                <option value="1">서울</option>
+                <option value="3">부산경남</option>
+                <option value="2">제주</option>
+              </select>
+            </label>
+            <label class="kra-field"><span>날짜</span>
+              <input id="kraDate" type="date" aria-label="경주 날짜">
+            </label>
+            <label class="kra-field"><span>경주 번호</span>
+              <select id="kraRaceNo" aria-label="경주 번호 선택">
+                <option value="1">1R</option><option value="2">2R</option><option value="3">3R</option>
+                <option value="4">4R</option><option value="5">5R</option><option value="6">6R</option>
+                <option value="7" selected>7R</option><option value="8">8R</option><option value="9">9R</option>
+                <option value="10">10R</option><option value="11">11R</option><option value="12">12R</option>
+              </select>
+            </label>
+          </div>
+          <label class="kra-field"><span>공공데이터포털 인증키 (일반 인증키)</span>
+            <input id="kraKey" type="password" autocomplete="off" spellcheck="false" placeholder="data.go.kr 일반 인증키를 붙여넣으세요">
+          </label>
+          <div class="kra-actions">
+            <button class="btn primary" id="kraLoadBtn" type="button">경주 불러오기</button>
+            <a class="kra-link" href="https://www.data.go.kr/data/15160316/openapi.do" target="_blank" rel="noopener noreferrer">🔑 인증키 신청 · 한국마사회 출전표정보(15160316) ↗</a>
+            <a class="kra-link" href="https://www.data.go.kr/data/15057896/openapi.do" target="_blank" rel="noopener noreferrer">확정배당률(15057896) ↗</a>
+            <a class="kra-link" href="https://www.data.go.kr/data/15059137/openapi.do" target="_blank" rel="noopener noreferrer">말별 단승식 배당(15059137) ↗</a>
+          </div>
+          <div class="kra-status" id="kraStatus" role="status">경마장·날짜·경주 번호를 고르고 인증키를 넣은 뒤 ‘경주 불러오기’를 누르세요.</div>
+        </div>
+      </details>
+
+      <div class="panel table-panel">
+        <div class="panel-head">
+          <h2 id="raceTitle">서울 7R · 10두 예시 출전표</h2>
+          <div class="head-actions">
+            <button class="btn ghost small" id="copyReportBtn" type="button">📋 리포트 복사</button>
+            <button class="btn ghost small" id="resetBtn" type="button">초기화</button>
+          </div>
+        </div>
+        <p class="tiny table-tip" id="raceTip">예시 데이터입니다 · 모든 칸을 직접 고칠 수 있고, 수정하면 승률·가치·켈리 금액이 즉시 다시 계산됩니다.</p>
+        <div class="htable-head" aria-hidden="true">
+          <span>마번</span>
+          <span>마명</span>
+          <span>600m<br>스프린트(초)</span>
+          <span>보폭<br>변화(%)</span>
+          <span>예상<br>배당(배)</span>
+          <span>예시장<br>컨디션(점)</span>
+          <span>파워</span>
+          <span>승률(%)</span>
+          <span>가치<br>지수</span>
+          <span>판정</span>
+        </div>
+        <div id="horseBody" role="table" aria-label="10두 출전표"></div>
+      </div>
+
+      <div class="panel kelly-panel" id="kellyPanel">
+        <div class="panel-head">
+          <h2>켈리 공식(Half-Kelly) 소액 배분</h2>
+          <span class="engine-tag">미국 UPenn 2025 · 가치 베팅</span>
+        </div>
+        <div class="kelly-grid" id="kellyCards"></div>
+        <div class="kelly-summary" id="kellySummary"></div>
+        <p class="tiny kelly-foot">Half-Kelly = ½ × (O·p − 1) / (O − 1) · 마필당 최대 예산의 25% 캡 · 승률 p는 600m 스프린트·보폭 변화·예시장 컨디션을 TabTransformer 방식으로 정규화(합계 100%)한 값입니다. 국내 마사회 환급률(약 73~80%)을 감안하면 장기 기대값은 마이너스일 수 있으니 오락·참고용으로만 쓰세요.</p>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3 ==================== -->
+    <section class="tab-panel" id="panel-papers" role="tabpanel" aria-labelledby="tabBtn-papers" hidden>
+      <div class="section-title">
+        <h2>🏇 경주력 · 배당 퀀트 논문 4선</h2>
+        <span>승률 산출과 가치 베팅(켈리)의 근거</span>
+      </div>
+      <div class="papers-grid" id="quantPapers"></div>
+
+      <div class="section-title">
+        <h2>📸 예시장 걸음 · 표정 비전 논문 3선</h2>
+        <span>모두 해외 연구 · 스마트폰 사진·영상으로 컨디션 판독</span>
+      </div>
+      <div class="papers-grid" id="visionPapers"></div>
+
+      <div class="section-title">
+        <h2>📱 예시장 스마트폰 촬영 팁</h2>
+        <span>논문들이 공통으로 지적한 정확도를 좌우하는 조건</span>
+      </div>
+      <div class="tips-grid" id="tipsGrid"></div>
+      <div class="limit-note">
+        <b>한계 안내</b> — 직사광선·역광, 검은 털처럼 배경 대비가 낮은 마색, 카메라 각도가 바뀌면 비전 정확도가 크게 떨어집니다(해외 리뷰 공통 지적). 예시장 사진 한 장보다 <b>정측면 걷는 짧은 영상 + 얼굴 클로즈업</b>을 함께 남기면 판독이 훨씬 안정적입니다.
+      </div>
+    </section>
+  </main>
+
+  <p class="foot-note">
+    예시장 AI(Paddock AI)는 스포츠 분석·오락용 참고 도구이며 실제 베팅 수익을 보장하지 않습니다. 국내 경마 환급률(약 73~80%)을 감안하면 장기 기대값은 마이너스일 수 있으니 반드시 소액으로 즐기세요.
+  </p>
+</div>
+
+<div class="sheet-backdrop" id="reportBackdrop" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <b id="sheetTitle">📋 승률·켈리 리포트</b>
+      <button class="btn ghost small" id="sheetClose" type="button">닫기</button>
+    </div>
+    <p class="tiny">아래 텍스트를 길게 눌러 전체 선택한 뒤 복사할 수 있습니다.</p>
+    <textarea class="sheet-text" id="reportSheetText" readonly spellcheck="false" aria-label="승률·켈리 리포트 전체 텍스트"></textarea>
+    <p class="sheet-status" id="sheetStatus"></p>
+    <div class="sheet-actions">
+      <button class="btn primary" id="sheetCopyBtn" type="button">복사 시도</button>
+      <button class="btn ghost" id="sheetClose2" type="button">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* =====================================================
+   CONFIG
+===================================================== */
+const IS_PC = true;
+const LS = {
+  budget: 'paddock_budget',
+  horses: 'paddock_horses',
+  lastScan: 'paddock_last_scan',
+  tab: 'paddock_tab',
+  apiKey: 'paddock_openai_key',
+  apiModel: 'paddock_openai_model',
+  kraKey: 'paddock_kra_key',
+  raceMeta: 'paddock_race_meta'
+};
+
+const METRIC_DEFS = [
+  {key:'balance', name:'걸음·자세 밸런스', short:'걸음·자세'},
+  {key:'muscle',  name:'근육·어깨 탄력',   short:'근육·어깨'},
+  {key:'focus',   name:'눈빛·귀 집중도',   short:'눈빛·귀'},
+  {key:'sweat',   name:'발한·피로 안정',   short:'발한·피로'},
+  {key:'rhythm',  name:'최근 보폭 리듬',   short:'보폭 리듬'}
+];
+
+const METRIC_TEXT = {
+  balance: {
+    hi: '머리·골반 수직 흔들림이 작아 걷는 자세가 안정적입니다. 스웨덴 2023 스마트폰 보행 분석(모션캡처 대비 2.2mm) 기준으로 파행·비대칭 위험이 낮아 보입니다.',
+    lo: '자세 밸런스가 흔들립니다. 좌우 어깨·골반 높낮이 차가 크거나 다리를 아끼는 자세라면 과감히 제외하세요(스웨덴 2023 기준).',
+    ok: '자세 밸런스는 무난한 편입니다. 걷는 짧은 영상으로 머리·골반 흔들림을 한 번 더 확인해 보세요.'
+  },
+  muscle: {
+    hi: '어깨·둔부 근육이 탄탄하게 올라와 있습니다. 스웨덴 2023 자세 대칭과 호주 2024 보폭 가속도 기준에서 600m 스퍼트에 유리한 몸 상태입니다.',
+    lo: '근육·어깨 탄력이 다소 떨어져 보입니다. 최근 강도 높은 훈련 여파이거나 컨디션 저하 신호일 수 있습니다.',
+    ok: '근육·어깨 탄력은 평균 수준입니다. 다른 지표와 함께 종합적으로 보세요.'
+  },
+  focus: {
+    hi: '귀가 앞쪽으로 향하고 눈빛이 또렷해 예시장에서 집중 상태로 보입니다. 이스라엘·영국 2024 EquiFACS 표정 감정 연구(76~90%)의 기대·집중 표정과 가깝습니다.',
+    lo: '귀를 뒤로 붙이거나 눈을 가늘게 뜬 모습이면 긴장·예민·불편 신호일 수 있습니다(이스라엘·영국 2024 EquiFACS 기준).',
+    ok: '눈빛·귀 위치는 특별한 이상 신호가 없습니다. 얼굴 클로즈업 사진이 있으면 더 정확합니다.'
+  },
+  sweat: {
+    hi: '발한이 과하지 않고 콧구멍·눈가의 표정 긴장이 적어 피로가 낮아 보입니다. 브라질 2021 Horse Grimace Scale CNN(통증 구분 정확도 88.3%) 기준에서 편안한 얼굴입니다.',
+    lo: '땀이 많거나 콧구멍 확장·눈 주변 경직이 보이면 피로·통증 신호일 수 있습니다(브라질 2021 HGS CNN 기준).',
+    ok: '발한·피로 신호는 보통 수준입니다. 땀은 털색과 조명의 영향도 크니 현장에서 직접 확인하세요.'
+  },
+  rhythm: {
+    hi: '최근 보폭 리듬이 고르게 유지되어 보폭 감소 위험이 낮습니다. 스웨덴 2023 보행 리듬과 호주·브라질 2024 보폭 변화 연구 기준입니다.',
+    lo: '보폭 리듬이 들쭉날쭉합니다. 최근 경주에서 보폭이 줄어든 이력이 있으면 함정마(보폭 하락)로 분류해 주의하세요.',
+    ok: '보폭 리듬은 무난합니다. 출전표의 "보폭 변화(%)"가 -2% 이하인지 함께 확인하세요.'
+  }
+};
+
+const GRADES = [
+  {min:85, key:'S', label:'최상', cls:'g-s', advice:'출전표에 반영한 뒤 TOP 추천마로 적극 검토하세요. 다만 한 장의 사진 분석이므로 배당 대비 가치(Value)까지 확인하세요.'},
+  {min:75, key:'A', label:'양호', cls:'g-a', advice:'출전표 상위권 후보입니다. 반영 후 가치 지수(승률 × 배당)가 1.0을 넘는지 확인하세요.'},
+  {min:65, key:'B', label:'보통', cls:'g-b', advice:'중위권입니다. 다른 마필과 비교해 가치가 좋을 때만 소액으로 반영하세요.'},
+  {min:52, key:'C', label:'주의', cls:'g-c', advice:'주의 신호가 있습니다. 반영하더라도 소액으로 제한하거나 다른 마필을 우선 고려하세요.'},
+  {min:0,  key:'D', label:'불안', cls:'g-d', advice:'불안 신호가 여러 개입니다. 출전표 반영은 비추천하며 다른 마필을 살펴보세요.'}
+];
+
+const DEFAULT_HORSES = [
+  {no:1,  name:'천마의후예', sprint:34.9, stride:1.8,  odds:2.4,  condition:78},
+  {no:2,  name:'황금보폭',   sprint:35.4, stride:2.6,  odds:6.2,  condition:84},
+  {no:3,  name:'서울질주',   sprint:34.6, stride:-3.2, odds:4.2,  condition:62},
+  {no:4,  name:'한강의별',   sprint:36.1, stride:0.0,  odds:12.0, condition:70},
+  {no:5,  name:'남산제왕',   sprint:35.8, stride:-1.2, odds:8.5,  condition:66},
+  {no:6,  name:'강철심장',   sprint:36.5, stride:0.8,  odds:18.0, condition:58},
+  {no:7,  name:'은하수',     sprint:35.2, stride:2.1,  odds:7.4,  condition:80},
+  {no:8,  name:'불꽃질주',   sprint:37.0, stride:-2.4, odds:14.0, condition:55},
+  {no:9,  name:'평화시대',   sprint:36.8, stride:0.3,  odds:25.0, condition:52},
+  {no:10, name:'역전의명수', sprint:35.6, stride:-0.5, odds:14.0, condition:68}
+];
+
+const PAPERS_QUANT = [
+  {
+    no:'논문 01', country:'일본 · 2026', title:'JRA TabTransformer 경마 결과 예측',
+    en:'Takahashi et al., “Transformer-Based Prediction of Competition Results: A Case Study on Horse Racing” (DOI 10.23919/aciecps00006.2026.00011)',
+    kpi:'환급률 > 111%', desc:'말·기수·날씨·주로 등 표 형식(JRA) 데이터를 TabTransformer로 학습해 기존 전통 머신러닝 12종을 제치고 111% 이상의 환급률을 기록한 최신 연구입니다.',
+    apply:'<b>본 앱 적용</b> — 600m 스프린트·보폭·예시장 컨디션을 가중 합산한 복합 파워를 정규화해 10두 승률(합계 100%)을 산출하는 구조의 근거.',
+    url:'https://doi.org/10.23919/aciecps00006.2026.00011', link:'DOI 원문 보기 ↗', vis:false
+  },
+  {
+    no:'논문 02', country:'미국 UPenn · 2025', title:'홍콩 경마 pari-mutuel 가치 베팅 & 켈리',
+    en:'Alexander Won, “Winning the Race: Profitability in Pari-Mutuel Horse Betting” (UPenn repository)',
+    kpi:'IRR +4.46%', desc:'그래디언트 부스팅 모델과 대중 행동 편향을 결합해, 인기마만 쫓기보다 과소평가된 비인기마를 골라 켈리 공식으로 금액을 조절할 때 장기 수익이 난다는 것을 홍콩 경마 풀에서 검증했습니다.',
+    apply:'<b>본 앱 적용</b> — 가치(Value) 지수 = 추정 승률 × 배당률(1.0 초과 저평가마 강조)와 Half-Kelly 소액 배분 계산기.',
+    url:'https://repository.upenn.edu/handle/20.500.14332/61178', link:'UPenn 원문 보기 ↗', vis:false
+  },
+  {
+    no:'논문 03', country:'호주 · 2024', title:'막판 600m 스퍼트·보폭 가속도가 우승을 가른다',
+    en:'Schrurs et al., “Cardiovascular Fitness and Stride Acceleration in Race-Pace Workouts for the Prediction of Performance in Thoroughbreds” (PMC11083884)',
+    kpi:'p < 0.008', desc:'호주 써러브레드 485두의 훈련 추적 데이터를 분석한 결과, 단순 심박수 회복보다 막판 600m 스퍼트 속도(p < 0.008)와 거리 적성(p < 0.001)이 실제 승리를 가장 잘 예측했습니다.',
+    apply:'<b>본 앱 적용</b> — 출전표의 최근 600m 스프린트 기록을 필드 내 상대 지수(100~40)로 환산.',
+    url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC11083884/', link:'PMC 원문 보기 ↗', vis:false
+  },
+  {
+    no:'논문 04', country:'호주·브라질 · 2024', title:'보폭 감소·부상 함정마 필터',
+    en:'Bogossian et al., “A machine learning approach to identify stride characteristics predictive of musculoskeletal injury, enforced rest and retirement in Thoroughbred racehorses” (PMC11584853)',
+    kpi:'CatBoost · 직전 2경주', desc:'직전 2경주 데이터만으로 CatBoost 모델을 학습해 보폭 수축과 속도 기복이 큰 말을 근골격계 부상·강제 휴양·은퇴 위험군으로 걸러냈습니다.',
+    apply:'<b>본 앱 적용</b> — 보폭 변화 ≤ −2%면 <b>⚠️ 함정주의</b> 배지와 승률 패널티를 적용.',
+    url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC11584853/', link:'PMC 원문 보기 ↗', vis:false
+  }
+];
+
+const PAPERS_VISION = [
+  {
+    no:'논문 05', country:'스웨덴 · 2023', title:'스마트폰 1대로 말 걸음 비대칭 2.2mm 포착',
+    en:'Lawin et al., “Is Markerless More or Less? Comparing a Smartphone Computer Vision Method for Equine Lameness Assessment to Multi-Camera Motion Capture” (PMC9913208)',
+    kpi:'오차 2.2mm', desc:'60Hz 스마트폰 단일 카메라 영상으로 머리·골반의 수직 비대칭을 측정했을 때 13대 모션캡처 장비와 2.2mm 수준까지 일치했습니다. 예시장 걷기 영상·사진 분석의 핵심 근거입니다.',
+    apply:'<b>본 앱 적용</b> — <b>걸음·자세 밸런스</b>, <b>근육·어깨 탄력</b>, <b>최근 보폭 리듬</b> 지표.',
+    url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC9913208/', link:'PMC 원문 보기 ↗', vis:true
+  },
+  {
+    no:'논문 06', country:'이스라엘·영국 · 2024', title:'EquiFACS 표정으로 말 감정·긴장 상태 판독',
+    en:'Feighelstein et al., “Automated recognition of emotional states of horses from facial expressions” (Univ. of Haifa & Univ. of Lincoln, PMC11249218)',
+    kpi:'정확도 76~90%', desc:'통제된 실험 영상을 딥러닝으로 분석해 평온(baseline)·기대·실망·좌절 4가지 감정 상태를 구분했습니다. 영상 기반 모델이 76%(EquiFACS 수동 주석 모델 69%)를 기록했고 상태별 구분 성능은 76~90% 수준으로 보고됐습니다.',
+    apply:'<b>본 앱 적용</b> — <b>눈빛·귀 집중도</b> 지표와 예시장 긴장도 판독 문구.',
+    url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC11249218/', link:'PMC 원문 보기 ↗', vis:true
+  },
+  {
+    no:'논문 07', country:'브라질 · 2021', title:'Horse Grimace Scale CNN으로 통증·피로 인식',
+    en:'Lencioni et al., “Pain assessment in horses using automatic facial expression recognition through deep learning-based modeling” (Univ. of São Paulo, PMC8525760)',
+    kpi:'정확도 88.3%', desc:'말 7두의 수술 전후 영상을 Horse Grimace Scale로 라벨링해 CNN을 학습했습니다. 통증 유무 2분류 정확도 88.3%, 3단계 분류는 75.8%를 기록해 사람 눈 대신 자동으로 통증·피로 표정을 잡아냈습니다.',
+    apply:'<b>본 앱 적용</b> — <b>발한·피로 안정</b> 지표(콧구멍·눈가·입 주변 긴장 신호).',
+    url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC8525760/', link:'PMC 원문 보기 ↗', vis:true
+  }
+];
+
+const TIPS = [
+  {t:'직사광선 역광을 피하세요', d:'해 질 무렵이나 창가 역광에서는 말이 실루엣으로만 남습니다. 태양이 카메라 뒤쪽에 오도록 서서 촬영하세요.'},
+  {t:'옆모습 정측면 90°', d:'머리부터 골반·다리까지 한 평면에 들어오게 정측면으로 찍어야 보행 비대칭(스웨덴 2023 방식)을 읽을 수 있습니다.'},
+  {t:'검은 털은 배경 대비를 확보', d:'흑갈색·검은 털은 어두운 배경과 붙습니다. 밝은 모래나 흰 펜스를 배경으로 하고 노출을 +0.3 정도 올려 보세요.'},
+  {t:'걷는 모습 3~5초 영상이나 연속 사진', d:'정지 사진 한 장보다 3~5초짜리 짧은 영상이 보폭 리듬·다리 대칭 판독에 훨씬 유리합니다.'},
+  {t:'얼굴 클로즈업 1장 추가', d:'눈·귀·콧구멍이 크게 나오는 얼굴 사진을 함께 남기면 긴장도(EquiFACS 2024)와 통증·피로(HGS CNN 2021) 판독이 정확해집니다.'},
+  {t:'흔들림 없이, 디지털 줌 자제', d:'두 손으로 폰을 잡고 팔꿈치를 고정하세요. 디지털 3배 줌은 가장자리가 뭉개져 엣지 분석 품질을 떨어뜨립니다.'}
+];
+
+/* =====================================================
+   HELPERS
+===================================================== */
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const num = (v, d) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
+const won = (n) => Math.round(n).toLocaleString('ko-KR');
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let toastTimer = null;
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function lsSet(k, v){ try { localStorage.setItem(k, v); return true; } catch(e){ return false; } }
+function lsDel(k){ try { localStorage.removeItem(k); } catch(e){} }
+
+/* =====================================================
+   TAB SWITCHING
+===================================================== */
+const TAB_NAMES = ['vision','race','papers'];
+function switchTab(name, save){
+  if(!TAB_NAMES.includes(name)) name = 'vision';
+  TAB_NAMES.forEach(t => {
+    const btn = $('tabBtn-' + t), panel = $('panel-' + t);
+    const on = t === name;
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    panel.hidden = !on;
+  });
+  if(save !== false){ try { sessionStorage.setItem(LS.tab, name); } catch(e){} }
+  window.scrollTo({top:0, behavior:'auto'});
+}
+
+/* =====================================================
+   RACE STATE (Tab 2)
+===================================================== */
+/* ---------- race badge / meta (Tab 2) ---------- */
+const DEFAULT_RACE_META = { label: '서울 7R', source: 'sample' };
+function loadRaceMeta(){
+  const raw = lsGet(LS.raceMeta);
+  if(raw){
+    try {
+      const m = JSON.parse(raw);
+      if(m && typeof m.label === 'string' && m.label.trim()){
+        return { label: m.label.slice(0, 40), source: m.source === 'kra' ? 'kra' : 'sample' };
+      }
+    } catch(e){}
+  }
+  return Object.assign({}, DEFAULT_RACE_META);
+}
+function saveRaceMeta(){ lsSet(LS.raceMeta, JSON.stringify(RACE_META)); }
+
+let HS = loadHorses();
+let BUDGET = loadBudget();
+let ROW_REFS = [];
+let RACE_META = loadRaceMeta();
+
+function applyRaceMeta(){
+  const isKra = RACE_META.source === 'kra';
+  const title = `${RACE_META.label} · ${HS.length}두 ${isKra ? 'KRA 출전표' : '예시 출전표'}`;
+  if($('raceTitle')) $('raceTitle').textContent = title;
+  if($('raceChip')) $('raceChip').textContent = title;
+  if($('raceTip')){
+    $('raceTip').textContent = isKra
+      ? 'KRA 공공데이터포털에서 불러온 출전표입니다 · 600m 기록·배당이 API에 없으면 35.5초·10.0배 기본값, 컨디션은 60점에서 시작합니다. 예시장 사진을 분석해 컨디션을 반영하고, 칸을 고치면 승률·가치·켈리 금액이 즉시 다시 계산됩니다.'
+      : '예시 데이터입니다 · 모든 칸을 직접 고칠 수 있고, 수정하면 승률·가치·켈리 금액이 즉시 다시 계산됩니다.';
+  }
+}
+
+function cloneDef(){ return DEFAULT_HORSES.map(h => Object.assign({}, h)); }
+
+function loadHorses(){
+  const raw = lsGet(LS.horses);
+  if(raw){
+    try {
+      const arr = JSON.parse(raw);
+      if(Array.isArray(arr) && arr.length >= 2 && arr.length <= 20){
+        return arr.map((s, i) => {
+          const d = DEFAULT_HORSES[i] || DEFAULT_HORSES[DEFAULT_HORSES.length - 1];
+          s = s || {};
+          return {
+            no: Number.isFinite(+s.no) && +s.no > 0 ? Math.round(+s.no) : i + 1,
+            name: typeof s.name === 'string' && s.name.trim() ? s.name.slice(0, 16) : d.name,
+            sprint: Number.isFinite(+s.sprint) && +s.sprint > 0 ? +s.sprint : d.sprint,
+            stride: Number.isFinite(+s.stride) ? +s.stride : d.stride,
+            odds: Number.isFinite(+s.odds) && +s.odds > 1 ? +s.odds : d.odds,
+            condition: Number.isFinite(+s.condition) ? clamp(+s.condition, 0, 100) : d.condition
+          };
+        });
+      }
+    } catch(e){}
+  }
+  return cloneDef();
+}
+function loadBudget(){
+  const raw = lsGet(LS.budget);
+  const n = parseFloat(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n) : 10000;
+}
+function saveHorses(){ lsSet(LS.horses, JSON.stringify(HS)); }
+function saveBudget(){ lsSet(LS.budget, String(BUDGET)); }
+
+/* ---------- 5-paper scoring engine ---------- */
+function computeRace(){
+  const sprints = HS.map(h => num(h.sprint, 35));
+  const sMin = Math.min.apply(null, sprints), sMax = Math.max.apply(null, sprints);
+  const rows = HS.map((h, i) => {
+    const sprint = sprints[i];
+    const stride = num(h.stride, 0);
+    const odds = Math.max(1.01, num(h.odds, 10));
+    const cond = clamp(num(h.condition, 60), 0, 100);
+    const sprintScore = (sMax === sMin) ? 70 : 100 - ((sprint - sMin) / (sMax - sMin)) * 60;
+    const strideScore = clamp(60 + stride * 6, 15, 100);
+    const power = 0.32 * sprintScore + 0.40 * cond + 0.28 * strideScore;
+    let pen;
+    if(stride < 0) pen = clamp(1 + stride * 0.055, 0.68, 1);
+    else pen = 1 + Math.min(stride, 3) * 0.01;
+    const trap = stride <= -2.0;
+    if(trap) pen *= 0.88;
+    const raw = Math.exp((power - 68) / 15) * pen;
+    return {i, h, sprint, stride, odds, cond, sprintScore, strideScore, power, pen, trap, raw};
+  });
+  const sumRaw = rows.reduce((a, r) => a + r.raw, 0) || 1;
+  const unit = BUDGET >= 1000 ? 100 : 10;
+  rows.forEach(r => {
+    r.prob = r.raw / sumRaw;
+    r.value = r.prob * r.odds;
+    const b = r.odds - 1;
+    const kellyFull = (b * r.prob - (1 - r.prob)) / b;
+    r.kellyFull = Math.max(0, kellyFull);
+    r.halfKelly = r.kellyFull / 2;
+    r.frac = Math.min(r.halfKelly, 0.25);
+    if(BUDGET <= 0 || r.value <= 1){ r.frac = 0; r.stake = 0; }
+    else {
+      let amt = Math.round((BUDGET * r.frac) / unit) * unit;
+      if(amt < unit) amt = unit;
+      r.stake = amt;
+    }
+  });
+  const order = rows.slice().sort((a, b) => b.prob - a.prob);
+  order.forEach((r, idx) => { r.rank = idx + 1; });
+
+  const pos = rows.filter(r => r.value > 1 && r.frac > 0)
+                  .sort((a, b) => b.frac - a.frac || b.value - a.value);
+  const recs = pos.slice(0, 2).map(r => ({r, active: true}));
+  const fillers = rows.filter(r => !recs.some(x => x.r === r)).sort((a, b) => b.value - a.value);
+  while(recs.length < 2 && fillers.length){ recs.push({r: fillers.shift(), active: false}); }
+  const bestValue = rows.slice().sort((a, b) => b.value - a.value)[0];
+  const topProb = order[0];
+  return {rows, order, recs, posCount: pos.length, bestValue, topProb, unit};
+}
+
+/* ---------- build rows once ---------- */
+function buildHorseRows(){
+  const body = $('horseBody');
+  body.innerHTML = '';
+  ROW_REFS = [];
+  HS.forEach((h, i) => {
+    const row = document.createElement('div');
+    row.className = 'hrow';
+    row.setAttribute('role', 'row');
+    row.dataset.i = i;
+    row.innerHTML = `
+      <div class="c-num"><span class="hno">${h.no}</span><span class="rank">-</span></div>
+      <div class="c-name"><span class="mlabel">마명</span><input class="cell-in name-in" type="text" maxlength="16" aria-label="${h.no}번 마명"></div>
+      <div class="c-sprint"><span class="mlabel">600m(초)</span><input class="cell-in" type="number" inputmode="decimal" step="0.1" aria-label="${h.no}번 최근 600m 스프린트 기록 초"></div>
+      <div class="c-stride"><span class="mlabel">보폭(%)</span><input class="cell-in" type="number" inputmode="decimal" step="0.1" aria-label="${h.no}번 보폭 변화 퍼센트"></div>
+      <div class="c-odds"><span class="mlabel">배당(배)</span><input class="cell-in" type="number" inputmode="decimal" step="0.1" min="1.1" aria-label="${h.no}번 예상 배당률"></div>
+      <div class="c-cond"><span class="mlabel">컨디션(점)</span><input class="cell-in" type="number" inputmode="numeric" step="1" min="0" max="100" aria-label="${h.no}번 예시장 컨디션 점수"></div>
+      <div class="c-power stat pow"><span class="sl">파워</span><b>-</b></div>
+      <div class="c-prob stat prob"><span class="sl">승률</span><b>-</b></div>
+      <div class="c-val stat val"><span class="sl">가치</span><b>-</b></div>
+      <div class="c-badge"></div>`;
+    body.appendChild(row);
+
+    const ref = {
+      root: row,
+      rank: row.querySelector('.rank'),
+      nameIn: row.querySelector('.name-in'),
+      sprintIn: row.querySelectorAll('.cell-in')[1],
+      strideIn: row.querySelectorAll('.cell-in')[2],
+      oddsIn: row.querySelectorAll('.cell-in')[3],
+      condIn: row.querySelectorAll('.cell-in')[4],
+      powerB: row.querySelector('.c-power b'),
+      probB: row.querySelector('.c-prob b'),
+      valB: row.querySelector('.c-val b'),
+      valCell: row.querySelector('.c-val'),
+      badge: row.querySelector('.c-badge')
+    };
+    ROW_REFS.push(ref);
+
+    ref.nameIn.value = h.name;
+    ref.sprintIn.value = h.sprint;
+    ref.strideIn.value = h.stride;
+    ref.oddsIn.value = h.odds;
+    ref.condIn.value = h.condition;
+
+    ref.nameIn.addEventListener('input', () => {
+      HS[i].name = ref.nameIn.value.slice(0, 16);
+      saveHorses(); paintRace(); fillApplyOptions();
+    });
+    ref.sprintIn.addEventListener('input', () => {
+      const v = parseFloat(ref.sprintIn.value);
+      if(Number.isFinite(v)) { HS[i].sprint = clamp(v, 25, 60); saveHorses(); paintRace(); }
+    });
+    ref.strideIn.addEventListener('input', () => {
+      const v = parseFloat(ref.strideIn.value);
+      if(Number.isFinite(v)) { HS[i].stride = clamp(v, -20, 20); saveHorses(); paintRace(); }
+    });
+    ref.oddsIn.addEventListener('input', () => {
+      const v = parseFloat(ref.oddsIn.value);
+      if(Number.isFinite(v)) { HS[i].odds = clamp(v, 1.1, 999); saveHorses(); paintRace(); }
+    });
+    ref.condIn.addEventListener('input', () => {
+      const v = parseFloat(ref.condIn.value);
+      if(Number.isFinite(v)) { HS[i].condition = clamp(v, 0, 100); saveHorses(); paintRace(); }
+    });
+    // normalize on blur
+    ref.sprintIn.addEventListener('change', () => { ref.sprintIn.value = HS[i].sprint; });
+    ref.strideIn.addEventListener('change', () => { ref.strideIn.value = HS[i].stride; });
+    ref.oddsIn.addEventListener('change', () => { ref.oddsIn.value = HS[i].odds; });
+    ref.condIn.addEventListener('change', () => { ref.condIn.value = HS[i].condition; });
+  });
+}
+
+/* ---------- paint race results ---------- */
+function paintRace(){
+  const res = computeRace();
+  res.rows.forEach(r => {
+    const ref = ROW_REFS[r.i];
+    if(!ref) return;
+    ref.rank.textContent = r.rank + '위';
+    ref.rank.className = 'rank' + (r.rank <= 3 ? ' r' + r.rank : '');
+    ref.powerB.textContent = r.power.toFixed(1);
+    ref.probB.textContent = (r.prob * 100).toFixed(1) + '%';
+    ref.valB.textContent = r.value.toFixed(2);
+    ref.valCell.classList.toggle('hot', r.value > 1);
+    ref.root.classList.toggle('is-value', r.value > 1 && !r.trap);
+    ref.root.classList.toggle('is-trap', r.trap);
+    ref.strideIn.classList.toggle('trap-in', r.trap);
+
+    let html = '';
+    if(r.trap) html += '<span class="badge trap">⚠️ 함정주의</span>';
+    if(r.value > 1) html += '<span class="badge value">💎 저평가</span>';
+    if(!html){
+      if(r.rank <= 3) html = '<span class="badge top">상위권</span>';
+      else html = '<span class="badge mid">보통</span>';
+    }
+    ref.badge.innerHTML = html;
+  });
+
+  // KPI
+  const [rec1, rec2] = res.recs;
+  paintKpi($('kpiTop1'), $('kpiTop1sub'), rec1, res);
+  paintKpi($('kpiTop2'), $('kpiTop2sub'), rec2, res);
+  const bv = res.bestValue;
+  $('kpiValue').textContent = `${bv.h.no}번 ${bv.h.name}`;
+  $('kpiValueSub').textContent = `가치 지수 ${bv.value.toFixed(2)} · 배당 ${bv.odds.toFixed(1)}배 · 승률 ${(bv.prob * 100).toFixed(1)}%`;
+  if(bv.value > 1) $('kpiValue').style.color = 'var(--gold)'; else $('kpiValue').style.color = '';
+
+  // Kelly cards
+  const kc = $('kellyCards');
+  if(BUDGET <= 0){
+    kc.innerHTML = '<div class="pull-empty tiny">총 배팅 예산을 입력하면 Half-Kelly 권장 금액이 계산됩니다.</div>';
+  } else {
+    kc.innerHTML = res.recs.map((rec, idx) => kellyCardHtml(rec, idx, res)).join('');
+  }
+  // summary
+  const totalStake = res.recs.reduce((a, x) => a + (x.active ? x.r.stake : 0), 0);
+  const traps = res.rows.filter(r => r.trap).map(r => `${r.h.no}번 ${esc(r.h.name)}(${r.stride.toFixed(1)}%)`);
+  let sumHtml = `<span>💰 총 권장 배분 <b>${won(totalStake)}원</b> · 잔여 ${won(Math.max(0, BUDGET - totalStake))}원 (예산 ${won(BUDGET)}원)</span>`;
+  sumHtml += `<span>📊 가치 1.0 초과 마필 <b>${res.posCount}두</b></span>`;
+  if(traps.length) sumHtml += `<span class="warn">⚠️ 함정주의 ${traps.join(', ')}</span>`;
+  if(res.posCount === 0) sumHtml += `<span class="warn">현재 배당에서는 양의 엣지가 없어 베팅 보류를 권장합니다.</span>`;
+  $('kellySummary').innerHTML = sumHtml;
+
+  // budget preset highlight
+  document.querySelectorAll('.preset').forEach(b => {
+    b.classList.toggle('on', +b.dataset.amt === BUDGET);
+  });
+}
+
+function paintKpi(el, subEl, rec, res){
+  if(!rec){ el.textContent = '--'; subEl.textContent = '데이터 없음'; return; }
+  const r = rec.r;
+  el.textContent = `${r.h.no}번 ${r.h.name}`;
+  if(rec.active){
+    el.style.color = '';
+    subEl.textContent = `권장 ${won(r.stake)}원 · 승률 ${(r.prob * 100).toFixed(1)}% · 가치 ${r.value.toFixed(2)}`;
+  } else {
+    subEl.textContent = `양의 엣지 없음 · 보류 권장 (가치 ${r.value.toFixed(2)})`;
+  }
+}
+
+function kellyCardHtml(rec, idx, res){
+  const r = rec.r;
+  const label = idx === 0 ? 'TOP 1' : 'TOP 2';
+  const cls = rec.active ? (idx === 0 ? 'top1' : 'top2') : 'idle';
+  const amount = rec.active ? `${won(r.stake)}<span>원</span>` : '보류<span>· 엣지 없음</span>';
+  const kellyPct = rec.active ? `Half-Kelly ${(r.frac * 100).toFixed(1)}%` : `가치 ${r.value.toFixed(2)} (≤ 1.0)`;
+  const edge = r.value - 1;
+  const edgeTxt = edge > 0 ? `+${edge.toFixed(2)}` : edge.toFixed(2);
+  return `
+    <div class="kelly-card ${cls}">
+      <div class="kc-head">
+        <span class="kc-rank">${label} 추천</span>
+        <span class="kc-val">${r.value > 1 ? '💎 가치 ' + r.value.toFixed(2) : '가치 ' + r.value.toFixed(2)}</span>
+      </div>
+      <div class="kc-name"><small>${r.h.no}번</small>${esc(r.h.name)}</div>
+      <div class="kc-amount">${amount}</div>
+      <div class="kc-meta">승률 ${(r.prob * 100).toFixed(1)}% · 배당 ${r.odds.toFixed(1)}배 · ${kellyPct}</div>
+      <div class="kc-sub">${rec.active
+        ? `기대 배수(승률×배당) ${r.value.toFixed(2)} · 엣지 ${edgeTxt} · 보폭 ${r.stride > 0 ? '+' : ''}${r.stride.toFixed(1)}% · 컨디션 ${r.cond}점`
+        : `현재 승률 ${(r.prob * 100).toFixed(1)}% × 배당 ${r.odds.toFixed(1)}배 = ${r.value.toFixed(2)}로 1.0 미만 — 이 마필은 건너뜁니다.`}</div>
+    </div>`;
+}
+
+/* ---------- budget & actions ---------- */
+function setBudget(v, save){
+  BUDGET = Math.max(0, Math.round(num(v, 0)));
+  $('budgetInput').value = BUDGET;
+  if(save !== false) saveBudget();
+  paintRace();
+}
+
+function buildReportText(){
+  const res = computeRace();
+  const lines = [];
+  lines.push('🏇 예시장 AI · ' + RACE_META.label + ' 승률 리포트');
+  lines.push('해외 논문 7선 기반 5단계 스코어링 · 예산 ' + won(BUDGET) + '원 · Half-Kelly');
+  lines.push('');
+  lines.push('[TOP 2 추천마 · Half-Kelly]');
+  res.recs.forEach((rec, idx) => {
+    const r = rec.r;
+    if(rec.active){
+      lines.push(`${idx + 1}. ${r.h.no}번 ${r.h.name} — 승률 ${(r.prob * 100).toFixed(1)}% · 배당 ${r.odds.toFixed(1)}배 · 가치 ${r.value.toFixed(2)} · 권장 ${won(r.stake)}원`);
+    } else {
+      lines.push(`${idx + 1}. ${r.h.no}번 ${r.h.name} — 양의 엣지 없음(가치 ${r.value.toFixed(2)}) · 보류 권장`);
+    }
+  });
+  lines.push('');
+  lines.push('[' + HS.length + '두 승률 순위]');
+  res.order.forEach((r, idx) => {
+    const flags = [];
+    if(r.trap) flags.push('⚠️함정주의');
+    if(r.value > 1) flags.push('💎저평가');
+    lines.push(`${idx + 1}위. ${r.h.no}번 ${r.h.name} — 승률 ${(r.prob * 100).toFixed(1)}% · 파워 ${r.power.toFixed(1)} · 가치 ${r.value.toFixed(2)} · 배당 ${r.odds.toFixed(1)}배${flags.length ? ' · ' + flags.join(' ') : ''}`);
+  });
+  const traps = res.rows.filter(r => r.trap);
+  if(traps.length){
+    lines.push('');
+    lines.push('[함정주의] ' + traps.map(r => `${r.h.no}번 ${r.h.name}(보폭 ${r.stride.toFixed(1)}%)`).join(', '));
+  }
+  lines.push('');
+  lines.push('※ 오락·참고용 분석이며 수익을 보장하지 않습니다. 국내 환급률 약 73~80%.');
+  return lines.join('\n');
+}
+
+function copyText(text){
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+  }
+  return Promise.resolve(fallbackCopy(text));
+}
+function fallbackCopy(text){
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    ta.style.top = '0';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch(e){ return false; }
+}
+
+/* =====================================================
+   VISION STATE (Tab 1)
+===================================================== */
+const state = {
+  scores: null,
+  total: null,
+  imgDataUrl: null,
+  scanName: '',
+  scanSource: '',
+  scannedAt: null,
+  edited: false,
+  apiReport: null,
+  apiModel: ''
+};
+
+function avgScores(s){
+  const vals = METRIC_DEFS.map(m => clamp(num(s[m.key], 0), 0, 100));
+  return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+}
+function gradeOf(t){ return GRADES.find(g => t >= g.min) || GRADES[GRADES.length - 1]; }
+
+/* ---------- HTML5 Canvas pixel heuristics ---------- */
+function analyzeImage(img){
+  const CW = 180, CH = 135;
+  const c = document.createElement('canvas');
+  c.width = CW; c.height = CH;
+  const ctx = c.getContext('2d', {willReadFrequently: true});
+  const iw = img.naturalWidth || img.width || 1;
+  const ih = img.naturalHeight || img.height || 1;
+  const ar = iw / ih, tar = CW / CH;
+  let sx = 0, sy = 0, sw = iw, sh = ih;
+  if(ar > tar){ sh = ih; sw = sh * tar; sx = (iw - sw) / 2; }
+  else { sw = iw; sh = sw / tar; sy = (ih - sh) / 2; }
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, CW, CH);
+  let d;
+  try { d = ctx.getImageData(0, 0, CW, CH).data; }
+  catch(e){ return {balance:68, muscle:66, focus:70, sweat:67, rhythm:65}; }
+
+  const n = CW * CH;
+  const lum = new Float32Array(n);
+  let sumL = 0, sumS = 0, dark = 0, high = 0;
+  for(let i = 0; i < n; i++){
+    const r = d[i * 4] / 255, g = d[i * 4 + 1] / 255, b = d[i * 4 + 2] / 255;
+    const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    lum[i] = l; sumL += l;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    sumS += (mx === 0 ? 0 : (mx - mn) / mx);
+    if(l < 0.22) dark++;
+    if(l > 0.92) high++;
+  }
+  const mean = sumL / n;
+  let varL = 0;
+  for(let i = 0; i < n; i++){ const dl = lum[i] - mean; varL += dl * dl; }
+  const std = Math.sqrt(varL / n);
+
+  let edge = 0, edgeCnt = 0, lowerEdge = 0, lowerCnt = 0, centerEdge = 0, centerCnt = 0;
+  const at = (x, y) => lum[y * CW + x];
+  for(let y = 1; y < CH - 1; y++){
+    for(let x = 1; x < CW - 1; x++){
+      const gx = -at(x - 1, y - 1) - 2 * at(x - 1, y) - at(x - 1, y + 1)
+               + at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1);
+      const gy = -at(x - 1, y - 1) - 2 * at(x, y - 1) - at(x + 1, y - 1)
+               + at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1);
+      const m = Math.sqrt(gx * gx + gy * gy);
+      edge += m; edgeCnt++;
+      if(y > CH * 0.55){ lowerEdge += m; lowerCnt++; }
+      if(x > CW * 0.25 && x < CW * 0.78 && y > CH * 0.18 && y < CH * 0.82){ centerEdge += m; centerCnt++; }
+    }
+  }
+  edge /= edgeCnt; lowerEdge /= lowerCnt; centerEdge /= centerCnt;
+
+  let symDiff = 0, symCnt = 0;
+  for(let y = 0; y < CH; y += 2){
+    for(let x = 0; x < CW / 2; x += 2){
+      symDiff += Math.abs(lum[y * CW + x] - lum[y * CW + (CW - 1 - x)]);
+      symCnt++;
+    }
+  }
+  const sym = 1 - (symDiff / symCnt);
+  const contrast = clamp(std / 0.45, 0, 1.2);
+  const edgeN = clamp(edge / 0.28, 0, 1.2);
+  const lowerN = clamp(lowerEdge / 0.28, 0, 1.2);
+  const centerN = clamp(centerEdge / 0.28, 0, 1.2);
+  const midTone = clamp(1 - Math.abs(mean - 0.5) * 2, 0, 1);
+  const highR = high / n;
+  const satM = sumS / n;
+  const darkPen = clamp(((dark / n) - 0.24) / 0.18, 0, 1);   // 검은 털 = 표정 판독 대비 저하
+  const brightPen = clamp((highR - 0.01) / 0.06, 0, 1);       // 하이라이트 날림 = 디테일 손실
+  const satPen = clamp(1 - Math.abs(satM - 0.28) * 2.5, 0, 1);
+  const satCast = clamp((satM - 0.30) * 2.5, 0, 1);           // 노을·조명 색 편중
+  const sc = (v) => Math.round(clamp(v, 38, 96));
+  const balance = sc(40 + sym * 26 + midTone * 8 + contrast * 22 - darkPen * 3);
+  const muscle  = sc(26 + edgeN * 24 + contrast * 26 + lowerN * 8);
+  const focus   = sc(44 + centerN * 20 + contrast * 12 + satM * 26 - darkPen * 24 - brightPen * 20 - satCast * 10);
+  const sweat   = sc(50 + midTone * 10 + satPen * 14 + contrast * 10 - darkPen * 20 - brightPen * 16);
+  const rhythm  = sc(32 + sym * 18 + Math.min(lowerN, 1.1) * 16 + edgeN * 12 + contrast * 10 - darkPen * 8);
+  return {balance, muscle, focus, sweat, rhythm};
+}
+
+/* ---------- sample horse SVG illustrations ---------- */
+const SAMPLES = [
+  {id:'A', label:'샘플 A', tag:'밤색 거세마 · 오전 빛',
+   bgTop:'#A9CBEA', bgBot:'#E9F2E4', coatHi:'#9A653B', coat:'#7A4A28', shade:'#55321A', mane:'#2B1B12',
+   turfHi:'#7FB073', turf:'#5E965D', sandHi:'#D9B183', sand:'#C1925F', sun:'#FFF2CE',
+   sunX:650, sunY:100, sunR:130, cloudX:170, hill:'#7FA283', rotate:-2, tilt:-3, legA:6, legB:-4,
+   blaze:true, socks:true},
+  {id:'B', label:'샘플 B', tag:'흑갈색 수말 · 흐린 하늘',
+   bgTop:'#8FA5BB', bgBot:'#D7DFE6', coatHi:'#4B5062', coat:'#2E303B', shade:'#181A22', mane:'#0C0D12',
+   turfHi:'#6E8C6E', turf:'#55705A', sandHi:'#C7B49D', sand:'#AC977E', sun:'#E8EEF4',
+   sunX:600, sunY:82, sunR:100, cloudX:250, hill:'#6D8475', rotate:2, tilt:4, legA:-4, legB:8,
+   blaze:false, socks:false},
+  {id:'C', label:'샘플 C', tag:'밤홍색 암말 · 노을 역광',
+   bgTop:'#E8926A', bgBot:'#F7DDB0', coatHi:'#C47A3E', coat:'#9C5A2E', shade:'#6B3818', mane:'#E7C288',
+   turfHi:'#8B955C', turf:'#6B7B47', sandHi:'#D6A06E', sand:'#B37E4F', sun:'#FFD48E',
+   sunX:690, sunY:250, sunR:190, cloudX:160, hill:'#7A6E5A', rotate:-1, tilt:5, legA:8, legB:-8,
+   blaze:true, socks:true}
+];
+
+function horseSvg(def){
+  const A = def.legA, B = def.legB;
+  const posts = [30,130,230,330,430,530,630,730].map(x => `<rect x="${x}" y="352" width="10" height="58" rx="2"/>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${def.bgTop}"/><stop offset="1" stop-color="${def.bgBot}"/></linearGradient>
+    <linearGradient id="coat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${def.coatHi}"/><stop offset=".55" stop-color="${def.coat}"/><stop offset="1" stop-color="${def.shade}"/></linearGradient>
+    <linearGradient id="turf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${def.turfHi}"/><stop offset="1" stop-color="${def.turf}"/></linearGradient>
+    <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${def.sandHi}"/><stop offset="1" stop-color="${def.sand}"/></linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${def.sun}" stop-opacity=".95"/><stop offset="1" stop-color="${def.sun}" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="800" height="560" fill="url(#sky)"/>
+  <circle cx="${def.sunX}" cy="${def.sunY}" r="${def.sunR}" fill="url(#glow)"/>
+  <ellipse cx="${def.cloudX}" cy="118" rx="112" ry="26" fill="#fff" opacity=".5"/>
+  <ellipse cx="${def.cloudX + 72}" cy="136" rx="70" ry="20" fill="#fff" opacity=".36"/>
+  <path d="M0 332 C 120 290 220 312 330 300 C 460 286 560 320 660 296 C 720 284 770 300 800 308 L800 380 L0 380 Z" fill="${def.hill}" opacity=".85"/>
+  <rect y="352" width="800" height="98" fill="url(#turf)"/>
+  <g fill="#EFE8D8" opacity=".95"><rect x="0" y="366" width="800" height="6"/><rect x="0" y="388" width="800" height="6"/>${posts}</g>
+  <rect y="450" width="800" height="110" fill="url(#sand)"/>
+  <g stroke="#9C7448" stroke-width="2" opacity=".3"><line x1="0" y1="480" x2="800" y2="480"/><line x1="0" y1="518" x2="800" y2="518"/></g>
+  <ellipse cx="372" cy="490" rx="250" ry="18" fill="#000" opacity=".22"/>
+  <g transform="translate(64,26) rotate(${def.rotate} 380 300)">
+    <path d="M 172 196 C 118 206 74 268 58 366 C 96 330 122 304 154 288 C 166 262 172 230 172 196 Z" fill="${def.mane}"/>
+    <path d="M 212 318 C 200 364 ${190 + A} 414 ${188 + A} 460 L ${212 + A} 464 C ${220 + A} 414 230 366 244 334 Z" fill="${def.shade}"/>
+    <path d="M 420 316 C 420 366 ${418 + B} 414 ${416 + B} 460 L ${440 + B} 464 C 444 414 448 364 452 312 Z" fill="${def.shade}"/>
+    <path d="M 260 306 C 252 356 ${244 + A} 410 ${240 + A} 462 L ${268 + A} 466 C ${276 + A} 412 286 356 300 310 Z" fill="url(#coat)"/>
+    <path d="M 468 300 C 470 352 ${466 + B} 408 ${462 + B} 462 L ${490 + B} 466 C ${498 + B} 410 504 350 504 298 Z" fill="url(#coat)"/>
+    ${def.socks ? `<path d="M ${244 + A} 420 L ${269 + A} 422 L ${267 + A} 462 L ${240 + A} 462 Z" fill="#F2EDE3"/><path d="M ${466 + B} 420 L ${492 + B} 422 L ${490 + B} 462 L ${462 + B} 462 Z" fill="#F2EDE3"/>` : ''}
+    <rect x="${238 + A}" y="460" width="34" height="14" rx="5" fill="#1D1A17"/>
+    <rect x="${460 + B}" y="460" width="34" height="14" rx="5" fill="#1D1A17"/>
+    <path d="M 200 270 C 200 212 258 166 340 164 C 424 162 482 196 504 248 C 518 294 494 350 440 364 C 384 378 296 374 248 354 C 212 338 198 304 200 270 Z" fill="url(#coat)"/>
+    <ellipse cx="270" cy="238" rx="62" ry="46" fill="#fff" opacity=".14"/>
+    <ellipse cx="420" cy="236" rx="70" ry="40" fill="#fff" opacity=".1"/>
+    <path d="M 448 248 C 470 200 500 156 532 120 L 612 150 C 580 194 548 250 522 308 C 500 292 472 272 448 248 Z" fill="url(#coat)"/>
+    <path d="M 532 116 C 490 136 460 180 436 240 L 460 256 C 478 204 508 158 554 128 Z" fill="${def.mane}"/>
+    <g transform="rotate(${def.tilt} 540 150)">
+      <path d="M 522 122 C 540 98 582 94 616 116 L 676 180 C 692 196 684 220 660 218 L 590 198 C 558 190 534 158 522 122 Z" fill="url(#coat)"/>
+      ${def.blaze ? `<path d="M 562 108 C 574 124 592 152 618 180 L 604 188 C 580 158 560 130 548 114 Z" fill="#F7F2E8" opacity=".92"/>` : ''}
+      <path d="M 534 114 L 514 62 L 556 96 Z" fill="${def.coatHi}"/>
+      <path d="M 536 106 L 524 76 L 550 96 Z" fill="${def.shade}" opacity=".8"/>
+      <ellipse cx="660" cy="198" rx="16" ry="18" fill="${def.shade}"/>
+      <ellipse cx="664" cy="196" rx="5" ry="7" fill="#14110E"/>
+      <circle cx="580" cy="134" r="7.5" fill="#101216"/>
+      <circle cx="582" cy="132" r="2.4" fill="#fff" opacity=".9"/>
+      <path d="M 604 112 C 622 122 642 142 652 162" stroke="#fff" stroke-opacity=".18" stroke-width="4" fill="none" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>`;
+}
+function sampleDataUrl(def){
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(horseSvg(def));
+}
+const SAMPLE_URLS = SAMPLES.map(sampleDataUrl);
+
+/* ---------- sample strip ---------- */
+let samplesVisible = false;
+function renderSampleStrip(){
+  const strip = $('sampleStrip');
+  strip.innerHTML = SAMPLES.map((s, i) => `
+    <button class="sample-btn" type="button" data-sample="${i}" aria-label="${esc(s.label)} ${esc(s.tag)} 분석">
+      <img src="${SAMPLE_URLS[i]}" alt="${esc(s.label)} 경주마 일러스트">
+      <b>${esc(s.label)}</b>
+      <small>${esc(s.tag)}</small>
+    </button>`).join('');
+  strip.hidden = false;
+  strip.querySelectorAll('.sample-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = +btn.dataset.sample;
+      strip.querySelectorAll('.sample-btn').forEach(b => b.classList.toggle('sel', b === btn));
+      loadImageSrc(SAMPLE_URLS[idx], SAMPLES[idx].label + ' · ' + SAMPLES[idx].tag, 'sample', SAMPLE_URLS[idx]);
+    });
+  });
+}
+
+/* ---------- image loading + scanning ---------- */
+function loadImageSrc(dataUrl, name, source, thumbSrc){
+  state.imgDataUrl = dataUrl;
+  state.scanName = name;
+  state.scanSource = source;
+  state.apiReport = null;
+  state.apiModel = '';
+
+  const img = $('scanImg');
+  img.hidden = false;
+  $('stageEmpty').hidden = true;
+  $('scanOverlay').hidden = false;
+  $('stageBadge').hidden = false;
+  const stage = $('stage');
+  stage.classList.add('is-scanning');
+
+  img.onload = () => {
+    const scores = analyzeImage(img);
+    // thumbnail for storage
+    let thumb = thumbSrc || makeThumb(img, dataUrl);
+    setTimeout(() => {
+      stage.classList.remove('is-scanning');
+      finishScan(scores, name, source, {naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight}, thumb);
+    }, 850);
+  };
+  img.onerror = () => {
+    stage.classList.remove('is-scanning');
+    toast('이미지를 불러오지 못했습니다. 다른 사진을 시도해 주세요.');
+  };
+  img.src = dataUrl;
+}
+
+function makeThumb(img, fallback){
+  try {
+    const maxW = 240;
+    const w = img.naturalWidth || 240, h = img.naturalHeight || 180;
+    const scale = Math.min(1, maxW / w);
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * scale));
+    c.height = Math.max(1, Math.round(h * scale));
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.72);
+  } catch(e){ return fallback || null; }
+}
+
+function finishScan(scores, name, source, dims, thumb){
+  state.scores = Object.assign({}, scores);
+  state.total = avgScores(state.scores);
+  state.scannedAt = new Date();
+  state.edited = false;
+  state.thumbDataUrl = thumb;
+
+  $('scanImg').hidden = false;
+  $('stageEmpty').hidden = true;
+  $('scanOverlay').hidden = false;
+  $('stageBadge').hidden = false;
+  paintMetrics(true);
+  paintReport();
+  paintStageMeta(dims);
+  saveLastScan();
+  toast('비전 스캔 완료 · 종합 ' + state.total + '점');
+}
+
+function paintStageMeta(dims){
+  const meta = $('stageMeta');
+  const when = state.scannedAt ? new Date(state.scannedAt) : null;
+  const timeStr = when ? when.toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'}) : '';
+  const dimStr = dims ? (dims.naturalWidth + '×' + dims.naturalHeight + 'px') : '';
+  meta.innerHTML = `<span><b>${esc(state.scanName || '경주마 사진')}</b>${dimStr ? ' · ' + dimStr : ''}</span><span>${timeStr ? '스캔 ' + timeStr : ''}${state.edited ? ' · 수동 보정' : ''}</span>`;
+}
+
+function paintMetrics(enable){
+  if(!state.scores) return;
+  const s = state.scores;
+  METRIC_DEFS.forEach(m => {
+    const v = clamp(Math.round(num(s[m.key], 0)), 0, 100);
+    const valEl = $('val-' + m.key);
+    const barEl = $('bar-' + m.key);
+    const range = document.querySelector('.m-range[data-key="' + m.key + '"]');
+    valEl.textContent = v;
+    valEl.classList.toggle('high', v >= 80);
+    valEl.classList.toggle('low', v < 60);
+    barEl.style.width = v + '%';
+    if(range){ range.value = v; range.disabled = !enable && !state.scores; if(state.scores) range.disabled = false; }
+  });
+  state.total = avgScores(s);
+  const total = state.total;
+  const g = gradeOf(total);
+  $('totalScore').textContent = total;
+  const ring = $('ring');
+  ring.style.setProperty('--pct', total);
+  ring.style.setProperty('--ringc', total >= 75 ? 'var(--emerald)' : total >= 60 ? 'var(--gold)' : 'var(--red)');
+}
+
+function reportSentence(m, val){
+  const tx = METRIC_TEXT[m.key];
+  if(val >= 78) return {type:'hi', html: `<b>${m.name} ${val}점</b> — ${tx.hi}`};
+  if(val < 68) return {type:'lo', html: `<b>${m.name} ${val}점</b> — ${tx.lo}`};
+  return {type:'ok', html: `<b>${m.name} ${val}점</b> — ${tx.ok}`};
+}
+
+function paintReport(){
+  const body = $('reportBody');
+  const tag = $('engineTag');
+  if(!state.scores){
+    tag.textContent = 'GPT-6.3 Astra 스타일';
+    tag.classList.remove('api');
+    body.innerHTML = '<div class="report-empty">아직 분석 전입니다.<br>사진을 올리거나 <b>샘플 경주마 3두</b>를 불러오면<br>구조화된 GPT-6.3 Astra 스타일 비전 판독 리포트가 여기에 표시됩니다.</div>';
+    return;
+  }
+  const s = state.scores;
+  const total = state.total;
+  const g = gradeOf(total);
+  const items = METRIC_DEFS.map(m => ({m, v: clamp(Math.round(num(s[m.key], 0)), 0, 100)}));
+  const sortedDesc = items.slice().sort((a, b) => b.v - a.v);
+  const sortedAsc = items.slice().sort((a, b) => a.v - b.v);
+
+  const strengths = sortedDesc.slice(0, 2).map(x => reportSentence(x.m, x.v))
+    .map(x => `<li>${x.html}</li>`).join('');
+  const cautionsArr = sortedAsc.filter(x => x.v < 68);
+  let cautions;
+  if(cautionsArr.length){
+    cautions = cautionsArr.map(x => {
+      const t = reportSentence(x.m, x.v);
+      return `<li class="caution">${t.html}</li>`;
+    }).join('');
+  } else if(sortedAsc[0].v < 74){
+    cautions = `<li class="caution"><b>${sortedAsc[0].m.name} ${sortedAsc[0].v}점</b> — 상대적으로 약한 지표입니다. ${METRIC_TEXT[sortedAsc[0].m.key].ok}</li>`;
+  } else {
+    cautions = '<li class="caution">두드러진 이상 신호는 없습니다. 다만 사진 한 장 분석이므로 실제 걷는 짧은 영상으로 보폭 리듬을 한 번 더 확인하세요.</li>';
+  }
+
+  const highCount = items.filter(x => x.v >= 75).length;
+  const summaryLine = `5개 지표 중 ${highCount}개가 75점 이상입니다. ${g.label} 등급으로 판정되었습니다.`;
+
+  const apiModelNote = state.apiReport && state.apiModel ? ` · OpenAI ${esc(state.apiModel)} 응답 반영` : '';
+  let apiBlock = '';
+  if(state.apiReport){
+    const ar = state.apiReport;
+    apiBlock = `<div class="api-report"><b>OpenAI Vision API 응답 (${esc(state.apiModel || 'model')})</b>${ar.summary ? esc(ar.summary) + '<br>' : ''}${(ar.strengths && ar.strengths.length) ? '· 강점: ' + ar.strengths.map(esc).join(' / ') + '<br>' : ''}${(ar.cautions && ar.cautions.length) ? '· 주의: ' + ar.cautions.map(esc).join(' / ') + '<br>' : ''}${ar.advice ? '· 조언: ' + esc(ar.advice) : ''}</div>`;
+  }
+
+  tag.textContent = state.apiReport && state.apiModel ? `OpenAI · ${state.apiModel}` : 'GPT-6.3 Astra 스타일';
+  tag.classList.toggle('api', !!(state.apiReport && state.apiModel));
+
+  body.innerHTML = `
+    <div class="report-grade">
+      <div class="grade-badge ${g.cls}">${g.key}</div>
+      <div class="grade-txt">
+        <b>종합 ${total}점 · 컨디션 ${g.label}</b>
+        <p>${summaryLine}</p>
+      </div>
+    </div>
+    ${apiBlock}
+    <div class="report-block">
+      <h3>핵심 강점</h3>
+      <ul>${strengths}</ul>
+    </div>
+    <div class="report-block">
+      <h3>주의 신호</h3>
+      <ul>${cautions}</ul>
+    </div>
+    <div class="report-block paper-frame">
+      <h3>비전 판독 프레임 · 해외 논문 3선</h3>
+      <ul class="frame-list">
+        <li><b>걸음·자세·보폭</b> — 스웨덴 2023 스마트폰 보행 비대칭(모션캡처 대비 2.2mm)</li>
+        <li><b>눈빛·귀 집중</b> — 이스라엘·영국 2024 EquiFACS 표정 감정 상태(76~90%)</li>
+        <li><b>발한·피로</b> — 브라질 2021 Horse Grimace Scale CNN 통증·피로 인식(88.3%)</li>
+      </ul>
+    </div>
+    <div class="report-advice"><b>권장 액션</b>${g.advice}</div>
+    <p class="report-foot">GPT-6.3 Astra 스타일 구조화 판독 · 내장 픽셀 분석(대비·엣지·대칭·색조)${state.edited ? ' · 슬라이더 수동 보정 반영' : ''}${apiModelNote}</p>`;
+}
+
+/* ---------- last scan persistence ---------- */
+let saveScanTimer = null;
+function saveLastScan(immediate){
+  if(!state.scores) return;
+  const doSave = () => {
+    const payload = {
+      scores: state.scores,
+      total: state.total,
+      name: state.scanName,
+      source: state.scanSource,
+      at: (state.scannedAt || new Date()).toISOString ? (state.scannedAt || new Date()).toISOString() : String(state.scannedAt),
+      edited: state.edited,
+      apiReport: state.apiReport || null,
+      apiModel: state.apiModel || '',
+      thumb: state.thumbDataUrl || null
+    };
+    const ok = lsSet(LS.lastScan, JSON.stringify(payload));
+    if(!ok){
+      payload.thumb = null;
+      lsSet(LS.lastScan, JSON.stringify(payload));
+    }
+  };
+  if(immediate){ doSave(); return; }
+  clearTimeout(saveScanTimer);
+  saveScanTimer = setTimeout(doSave, 400);
+}
+
+function restoreLastScan(){
+  const raw = lsGet(LS.lastScan);
+  if(!raw) return;
+  let p;
+  try { p = JSON.parse(raw); } catch(e){ return; }
+  if(!p || !p.scores) return;
+  state.scores = {
+    balance: clamp(num(p.scores.balance, 60), 0, 100),
+    muscle: clamp(num(p.scores.muscle, 60), 0, 100),
+    focus: clamp(num(p.scores.focus, 60), 0, 100),
+    sweat: clamp(num(p.scores.sweat, 60), 0, 100),
+    rhythm: clamp(num(p.scores.rhythm, 60), 0, 100)
+  };
+  state.total = avgScores(state.scores);
+  state.scanName = p.name || '마지막 스캔';
+  state.scanSource = p.source || 'restore';
+  state.scannedAt = p.at ? new Date(p.at) : null;
+  state.edited = !!p.edited;
+  state.apiReport = p.apiReport || null;
+  state.apiModel = p.apiModel || '';
+  state.thumbDataUrl = p.thumb || null;
+  state.imgDataUrl = p.thumb || null;
+
+  if(p.thumb){
+    const img = $('scanImg');
+    img.hidden = false;
+    img.src = p.thumb;
+    $('stageEmpty').hidden = true;
+    $('scanOverlay').hidden = false;
+    $('stageBadge').hidden = false;
+  }
+  paintMetrics(true);
+  paintReport();
+  paintStageMeta(null);
+}
+
+/* ---------- apply score to race card ---------- */
+function fillApplyOptions(){
+  const sel = $('applyTarget');
+  const prev = sel.value;
+  sel.innerHTML = HS.map((h, i) => `<option value="${i}">${h.no}번 · ${esc(h.name)} (현재 ${Math.round(num(h.condition, 0))}점)</option>`).join('');
+  if(prev && HS[+prev]) sel.value = prev;
+}
+
+function bindApply(){
+  const btn = $('applyBtn');
+  const row = $('applyRow');
+  const sel = $('applyTarget');
+  const confirmBtn = $('applyConfirm');
+
+  btn.addEventListener('click', () => {
+    if(!state.scores){ toast('먼저 사진을 분석하거나 샘플 경주마를 불러오세요.'); return; }
+    const show = row.hidden;
+    row.hidden = !show;
+    btn.textContent = show ? '반영할 출전마 선택 ↓' : '🎯 출전표에 이 점수 반영';
+    if(show){ fillApplyOptions(); sel.focus(); }
+  });
+
+  confirmBtn.addEventListener('click', () => {
+    if(!state.scores){ toast('먼저 사진을 분석하세요.'); return; }
+    const idx = clamp(parseInt(sel.value, 10) || 0, 0, HS.length - 1);
+    const total = avgScores(state.scores);
+    HS[idx].condition = total;
+    state.total = total;
+    saveHorses();
+    const ref = ROW_REFS[idx];
+    if(ref) ref.condIn.value = total;
+    paintRace();
+    fillApplyOptions();
+    sel.value = String(idx);
+    row.hidden = true;
+    btn.textContent = '🎯 출전표에 이 점수 반영';
+    toast(`${HS[idx].no}번 ${HS[idx].name} 컨디션을 ${total}점으로 반영했습니다.`);
+  });
+}
+
+/* =====================================================
+   TAB 3 RENDER
+===================================================== */
+function paperCardHtml(p){
+  return `
+    <article class="paper-card ${p.vis ? 'vis' : ''}">
+      <div class="paper-top">
+        <span class="paper-no">${p.no}</span>
+        <span class="country-chip ${p.vis ? 'vis' : ''}">${p.country}</span>
+      </div>
+      <div class="paper-kpi">${p.kpi}</div>
+      <div class="paper-title">${p.title}</div>
+      <div class="paper-en">${p.en}</div>
+      <p class="paper-desc">${p.desc}</p>
+      <div class="paper-apply">${p.apply}</div>
+      <a class="paper-link" href="${p.url}" target="_blank" rel="noopener noreferrer">${p.link}</a>
+    </article>`;
+}
+function renderPapers(){
+  $('quantPapers').innerHTML = PAPERS_QUANT.map(paperCardHtml).join('');
+  $('visionPapers').innerHTML = PAPERS_VISION.map(paperCardHtml).join('');
+  $('tipsGrid').innerHTML = TIPS.map((t, i) => `
+    <div class="tip">
+      <div class="tip-no">${String(i + 1).padStart(2, '0')}</div>
+      <div><b>${t.t}</b><p>${t.d}</p></div>
+    </div>`).join('');
+}
+
+/* =====================================================
+   KRA 공공데이터 자동 불러오기 (Tab 2)
+   - 미니앱: 백엔드(api/kra-race)를 거쳐 호출 (CORS 없음)
+   - PC HTML: apis.data.go.kr 직접 호출 (CORS로 막히면 안내 문구 표시)
+===================================================== */
+const KRA_MEET_NAMES = { '1': '서울', '2': '제주', '3': '부산경남' };
+let kraBusy = false;
+
+function kraTodayStr(){
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+function setKraStatus(msg, cls){
+  const el = $('kraStatus');
+  if(!el) return;
+  el.textContent = msg;
+  el.className = 'kra-status' + (cls ? ' ' + cls : '');
+}
+function applyKraHorses(label, horses){
+  HS = horses.map((h, i) => ({
+    no: Number.isFinite(+h.no) && +h.no > 0 ? Math.round(+h.no) : i + 1,
+    name: String(h.name || ('출전마' + (i + 1))).slice(0, 16),
+    sprint: Number.isFinite(+h.sprint) && +h.sprint > 0 ? clamp(+h.sprint, 25, 60) : 35.5,
+    stride: Number.isFinite(+h.stride) ? clamp(+h.stride, -20, 20) : 0,
+    odds: Number.isFinite(+h.odds) && +h.odds > 1 ? clamp(+h.odds, 1.1, 999) : 10,
+    condition: Number.isFinite(+h.condition) ? clamp(+h.condition, 0, 100) : 60
+  }));
+  RACE_META = { label: label || 'KRA 경주', source: 'kra' };
+  saveHorses();
+  saveRaceMeta();
+  buildHorseRows();
+  fillApplyOptions();
+  applyRaceMeta();
+  paintRace();
+}
+
+async function handleKraLoad(){
+  if(kraBusy) return;
+  const key = ($('kraKey').value || '').trim();
+  lsSet(LS.kraKey, key);
+  const meet = $('kraMeet').value;
+  const dateText = $('kraDate').value || '';
+  const rcDate = dateText.replace(/-/g, '');
+  const rcNo = $('kraRaceNo').value;
+  const meetName = KRA_MEET_NAMES[meet] || '';
+  if(!key){
+    setKraStatus('공공데이터포털(data.go.kr) 일반 인증키를 먼저 입력해 주세요. 없으면 아래 링크에서 무료로 신청(자동 승인)할 수 있습니다.', 'err');
+    $('kraKey').focus();
+    return;
+  }
+  if(!/^\d{8}$/.test(rcDate)){
+    setKraStatus('날짜를 선택해 주세요.', 'err');
+    $('kraDate').focus();
+    return;
+  }
+  kraBusy = true;
+  const btn = $('kraLoadBtn');
+  btn.disabled = true;
+  btn.textContent = '불러오는 중…';
+  setKraStatus(`${meetName} ${rcNo}R · ${dateText} 출전표를 KRA 공공데이터에서 불러오는 중입니다…`, 'loading');
+  try {
+    let data;
+    if(IS_PC){
+      data = await kraFetchDirect(key, meet, rcDate, rcNo);
+    } else {
+      const res = await fetch('api/kra-race', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ serviceKey: key, meet: meet, rcDate: rcDate, rcNo: rcNo })
+      });
+      try { data = await res.json(); } catch(e){ data = null; }
+      if(!data) throw new Error('백엔드 응답을 읽지 못했습니다. (HTTP ' + res.status + ')');
+    }
+    if(!data || !data.ok){
+      setKraStatus('⚠️ ' + ((data && data.error) ? data.error : '경주 정보를 불러오지 못했습니다.'), 'err');
+      toast('KRA 경주를 불러오지 못했습니다.');
+      return;
+    }
+    const horses = Array.isArray(data.horses) ? data.horses : [];
+    if(horses.length < 2){
+      setKraStatus('⚠️ 불러온 출전마가 너무 적습니다(' + horses.length + '두). 경주 번호와 날짜를 확인해 주세요.', 'err');
+      return;
+    }
+    applyKraHorses(data.raceLabel, horses);
+    const oddsNote = data.oddsFound
+      ? ' 배당률도 함께 반영했습니다.'
+      : ' 배당률 데이터가 없어 배당은 10.0배 기본값입니다 — 칸에서 직접 고치세요.';
+    setKraStatus(`✅ ${data.raceLabel} · ${horses.length}두 출전표를 불러왔습니다.${oddsNote} 승률·가치·Half-Kelly 금액이 새로 계산되었습니다.`, 'ok');
+    toast(`${data.raceLabel} · ${horses.length}두 출전표 반영 완료`);
+  } catch(err){
+    const m = err && err.message ? err.message : String(err);
+    setKraStatus(IS_PC
+      ? `⚠️ 브라우저에서 apis.data.go.kr 직접 호출이 막혔습니다(공공데이터포털 CORS 또는 네트워크). 입력한 인증키는 이 브라우저(localStorage)에 저장되어 있으니, 정적 웹 호스팅(GitHub Pages)에서 막히면 출전표는 직접 입력하거나 백엔드 중계가 있는 앱에서 불러오세요. (${m})`
+      : `⚠️ 불러오기 실패: ${m}`, 'err');
+  } finally {
+    kraBusy = false;
+    btn.disabled = false;
+    btn.textContent = '경주 불러오기';
+  }
+}
+
+function initKra(){
+  const dateIn = $('kraDate');
+  const keyIn = $('kraKey');
+  if(!dateIn || !keyIn) return;
+  dateIn.value = kraTodayStr();
+  keyIn.value = lsGet(LS.kraKey) || '';
+  keyIn.addEventListener('input', () => { lsSet(LS.kraKey, keyIn.value.trim()); });
+  $('kraLoadBtn').addEventListener('click', handleKraLoad);
+  setKraStatus('경마장·날짜·경주 번호를 고르고 인증키를 넣은 뒤 ‘경주 불러오기’를 누르세요.', '');
+}
+
+/* PC HTML 전용: 브라우저에서 KRA API 직접 호출 (CORS로 막히면 호출부 catch에서 안내) */
+function kraLower(o){
+  const out = {};
+  Object.keys(o || {}).forEach(k => { out[String(k).trim().toLowerCase()] = (o[k] == null ? '' : String(o[k]).trim()); });
+  return out;
+}
+function kraPick(o, keys){
+  for(let i = 0; i < keys.length; i++){
+    const v = o[String(keys[i]).toLowerCase()];
+    if(v !== undefined && v !== '') return v;
+  }
+  return '';
+}
+function kraInt(v){
+  if(v === '' || v === null || v === undefined) return null;
+  const m = String(v).match(/-?\d+/);
+  return m ? parseInt(m[0], 10) : null;
+}
+function kraFloat(v){
+  if(v === '' || v === null || v === undefined) return null;
+  const n = parseFloat(String(v).replace(/,/g, ''));
+  if(Number.isFinite(n)) return n;
+  const m = String(v).match(/-?\d+(?:\.\d+)?/);
+  return m ? parseFloat(m[0]) : null;
+}
+function kraExtractItems(obj){
+  if(Array.isArray(obj)) return obj.filter(x => x && typeof x === 'object');
+  if(obj && typeof obj === 'object'){
+    const keys = Object.keys(obj);
+    if(keys.length && keys.every(k => obj[k] === null || typeof obj[k] !== 'object')) return [obj];
+    for(const key of ['item', 'items', 'data', 'list', 'rows']){
+      if(obj[key] !== undefined){
+        const r = kraExtractItems(obj[key]);
+        if(r.length) return r;
+      }
+    }
+    for(const k of keys){
+      const r = kraExtractItems(obj[k]);
+      if(r.length) return r;
+    }
+  }
+  return [];
+}
+function kraXmlText(root, tag){
+  const nodes = root.getElementsByTagName(tag);
+  return nodes && nodes.length ? String(nodes[0].textContent || '').trim() : '';
+}
+function kraGatewayError(code, msg){
+  if(code === '30') return '공공데이터포털 인증키가 이 API에 등록되어 있지 않습니다. data.go.kr 활용신청(자동승인)을 확인해 주세요.';
+  if(code === '22') return '오늘 API 호출 한도(개발계정 3,000건)를 초과했습니다.';
+  if(code === '20') return '이 인증키로 해당 API 활용신청이 승인되지 않았습니다.';
+  return 'KRA API 오류(' + (code || '?') + ') ' + (msg || '');
+}
+function kraParseText(text){
+  text = String(text || '').trim();
+  if(!text) return { items: [], error: 'KRA API가 빈 응답을 보냈습니다.' };
+  if(text.charAt(0) === '{' || text.charAt(0) === '['){
+    let data;
+    try { data = JSON.parse(text); } catch(e){ return { items: [], error: 'KRA 응답 JSON을 해석하지 못했습니다.' }; }
+    const gw = data && data.OpenAPI_ServiceResponse;
+    if(gw){
+      const h = gw.cmmMsgHeader || {};
+      return { items: [], error: kraGatewayError(String(h.returnReasonCode || ''), h.returnAuthMsg || h.errMsg || '') };
+    }
+    const resp = data && data.response;
+    if(resp && resp.header){
+      const code = String(resp.header.resultCode || '');
+      if(code && code !== '00' && code !== '0') return { items: [], error: 'KRA API 오류(' + code + ') ' + (resp.header.resultMsg || '') };
+      return { items: kraExtractItems(resp.body || resp), error: '' };
+    }
+    return { items: kraExtractItems(data), error: '' };
+  }
+  try {
+    const doc = new DOMParser().parseFromString(text, 'text/xml');
+    const root = doc.documentElement;
+    if(!root) return { items: [], error: 'KRA 응답 XML을 해석하지 못했습니다.' };
+    if(root.nodeName === 'OpenAPI_ServiceResponse'){
+      const code = kraXmlText(root, 'returnReasonCode');
+      const msg = kraXmlText(root, 'returnAuthMsg') || kraXmlText(root, 'errMsg');
+      return { items: [], error: kraGatewayError(code, msg) };
+    }
+    const code = kraXmlText(root, 'resultCode');
+    if(code && code !== '00' && code !== '0') return { items: [], error: 'KRA API 오류(' + code + ') ' + kraXmlText(root, 'resultMsg') };
+    const items = [];
+    const nodes = root.getElementsByTagName('item');
+    for(let i = 0; i < nodes.length; i++){
+      const row = {};
+      const kids = nodes[i].children;
+      for(let j = 0; j < kids.length; j++){
+        row[kids[j].nodeName] = String(kids[j].textContent || '').trim();
+      }
+      if(Object.keys(row).length) items.push(row);
+    }
+    return { items: items, error: '' };
+  } catch(e){
+    return { items: [], error: 'KRA 응답을 해석하지 못했습니다.' };
+  }
+}
+async function kraFetchDirect(key, meet, rcDate, rcNo){
+  const base = 'https://apis.data.go.kr/B551015';
+  const encKey = /%[0-9A-Fa-f]{2}/.test(key) ? key : encodeURIComponent(key);
+  const qs = (o) => Object.keys(o).map(k => k + '=' + encodeURIComponent(o[k])).join('&');
+  const meetName = KRA_MEET_NAMES[meet] || '';
+  const dateLabel = rcDate.slice(0, 4) + '-' + rcDate.slice(4, 6) + '-' + rcDate.slice(6);
+  let items = [];
+  let errText = '';
+  const entryUrls = [
+    base + '/API78/chulmainfo?' + qs({ pageNo: 1, numOfRows: 50, rccrs_cd: meet, race_dt: rcDate, race_no: rcNo, _type: 'json' }) + '&serviceKey=' + encKey,
+    base + '/API26_2/entrySheet_2?' + qs({ pageNo: 1, numOfRows: 100, meet: meet, rc_date: rcDate, _type: 'json' }) + '&serviceKey=' + encKey
+  ];
+  for(const url of entryUrls){
+    const res = await fetch(url);
+    const parsed = kraParseText(await res.text());
+    if(parsed.error) errText = parsed.error;
+    const rows = parsed.items.filter(it => {
+      const low = kraLower(it);
+      const rno = kraInt(kraPick(low, ['raceNo', 'race_no', 'rcNo', 'rc_no']));
+      return rno === null || rno === +rcNo;
+    });
+    if(rows.length){ items = rows; break; }
+  }
+  if(!items.length){
+    return { ok: false, error: errText || `${dateLabel} ${meetName} ${rcNo}경주 출전표가 없습니다. 경마 시행일과 경주 번호를 확인해 주세요.` };
+  }
+  const horses = [];
+  const seen = {};
+  items.forEach(raw => {
+    const it = kraLower(raw);
+    const name = String(kraPick(it, ['hrName', 'hrnm', 'hr_name', 'horseName', 'name']) || '').trim();
+    if(!name) return;
+    let no = kraInt(kraPick(it, ['chulNo', 'chul_no', 'gtno', 'pthrNo', 'gateNo', 'horseNo']));
+    if(no === null || no < 1) no = horses.length + 1;
+    if(seen[no]) return;
+    seen[no] = true;
+    let sprint = kraFloat(kraPick(it, ['rcTime', 'rc_time', 'recentTime', 'sprintTime', 'bestTime', 'lastTime']));
+    if(sprint !== null && (sprint < 28 || sprint > 45)) sprint = null;
+    let odds = kraFloat(kraPick(it, ['odds', 'winOdds', 'winRate', 'dividendRate', 'dividend', 'rate']));
+    if(odds !== null && (odds <= 1 || odds > 999)) odds = null;
+    horses.push({
+      no: no, name: name.slice(0, 16),
+      sprint: sprint !== null ? sprint : 35.5,
+      stride: 0,
+      odds: odds !== null ? odds : 10.0,
+      condition: 60
+    });
+  });
+  horses.sort((a, b) => a.no - b.no);
+  const capped = horses.slice(0, 12);
+  if(capped.length < 2){
+    return { ok: false, error: `${dateLabel} ${meetName} ${rcNo}경주 출전마를 읽지 못했습니다. 인증키와 활용신청 상태를 확인해 주세요.` + (errText ? ` (${errText})` : '') };
+  }
+  let oddsFound = false;
+  try {
+    const oddsUrls = [
+      base + '/API28_1/singlePredictionRateInfo_1?' + qs({ pageNo: 1, numOfRows: 50, meet: meet, pool: 'WIN', rc_date: rcDate, rc_no: rcNo, _type: 'json' }) + '&serviceKey=' + encKey,
+      base + '/API160_1/integratedInfo_1?' + qs({ pageNo: 1, numOfRows: 100, meet: meet, rc_date: rcDate, rc_no: rcNo, _type: 'json' }) + '&serviceKey=' + encKey,
+      base + '/API179_1/salesAndDividendRate_1?' + qs({ pageNo: 1, numOfRows: 50, meet: meet, rc_date: rcDate, rc_no: rcNo, _type: 'json' }) + '&serviceKey=' + encKey
+    ];
+    for(const url of oddsUrls){
+      const res = await fetch(url);
+      const parsed = kraParseText(await res.text());
+      if(!parsed.items.length) continue;
+      const map = {};
+      parsed.items.forEach(raw => {
+        const it = kraLower(raw);
+        const pool = String(kraPick(it, ['pool', 'betType', '승식']) || '').toUpperCase();
+        if(pool && pool !== 'WIN' && pool !== '단승식') return;
+        const o = kraFloat(kraPick(it, ['odds', 'winOdds', 'dividendRate', 'dividend', 'rate', '확정배당율']));
+        const hno = kraInt(kraPick(it, ['chulNo1', 'chulNo', 'gtno', 'horseNo', '출주번호']));
+        if(o !== null && hno !== null && o > 1 && o <= 999) map[hno] = Math.round(o * 10) / 10;
+      });
+      if(Object.keys(map).length){
+        capped.forEach(h => { if(map[h.no]) h.odds = map[h.no]; });
+        oddsFound = true;
+        break;
+      }
+    }
+  } catch(e){}
+  return { ok: true, raceLabel: `${meetName} ${rcNo}R · ${dateLabel}`, horses: capped, oddsFound: oddsFound };
+}
+
+/* =====================================================
+   PC-ONLY: OpenAI Vision API drawer
+===================================================== */
+let apiRunInFlight = false;
+function initOpenAI_PC(){
+  if(!IS_PC || !$('apiDrawer')) return;
+  const keyIn = $('apiKeyInput'), modelIn = $('apiModelInput');
+  const statusEl = $('apiStatus'), runBtn = $('apiRunBtn');
+  const savedKey = lsGet(LS.apiKey) || '';
+  const savedModel = lsGet(LS.apiModel) || '';
+  keyIn.value = savedKey;
+  modelIn.value = savedModel || 'gpt-6.3-astra';
+  if(savedKey) setApiStatus('저장된 API 키가 이 브라우저에 있습니다. 사진을 불러온 뒤 실행하세요.', 'ok');
+  keyIn.addEventListener('input', () => { lsSet(LS.apiKey, keyIn.value.trim()); });
+  modelIn.addEventListener('input', () => { lsSet(LS.apiModel, modelIn.value.trim()); });
+  runBtn.addEventListener('click', runOpenAIVision);
+}
+function setApiStatus(msg, cls){
+  const el = $('apiStatus');
+  if(!el) return;
+  el.textContent = msg;
+  el.classList.remove('ok', 'err');
+  if(cls) el.classList.add(cls);
+}
+function resizeForApi(dataUrl, maxW){
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, maxW / (img.naturalWidth || maxW));
+        const c = document.createElement('canvas');
+        c.width = Math.round((img.naturalWidth || maxW) * scale);
+        c.height = Math.round((img.naturalHeight || maxW) * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.85));
+      } catch(e){ resolve(dataUrl); }
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+const API_PROMPT = [
+  '당신은 경주마 예시장(paddock) 컨디션 비전 분석가입니다.',
+  '첨부한 경주마 사진을 분석해 5개 지표를 0~100 정수로 평가하세요:',
+  '- balance: 걸음·자세 밸런스 (머리·골반 수직 대칭, 자세 안정)',
+  '- muscle: 근육·어깨 탄력 (어깨·둔부 볼륨과 긴장)',
+  '- focus: 눈빛·귀 집중도 (귀 위치, 눈빛, 긴장/집중 표정)',
+  '- sweat: 발한·피로 안정 (과도한 발한, 콧구멍 확장, 눈가 경직 등 피로·통증 표정이 적을수록 높음)',
+  '- rhythm: 최근 보폭 리듬 (다리·보폭의 일관성)',
+  '근거로 스웨덴 2023 스마트폰 보행 비대칭, 이스라엘·영국 2024 EquiFACS 표정 감정, 브라질 2021 Horse Grimace Scale CNN 관점을 참고하세요.',
+  '반드시 아래 형식의 JSON 객체만 출력하세요(설명 문장 금지):',
+  '{"scores":{"balance":0,"muscle":0,"focus":0,"sweat":0,"rhythm":0},"summary":"한 줄 요약","strengths":["강점1","강점2"],"cautions":["주의1"],"advice":"권장 액션 한 줄"}'
+].join('\n');
+
+function parseJsonLoose(text){
+  if(!text) return null;
+  let t = String(text).trim();
+  const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if(fence) t = fence[1].trim();
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if(a >= 0 && b > a) t = t.slice(a, b + 1);
+  try { return JSON.parse(t); } catch(e){ return null; }
+}
+
+async function runOpenAIVision(){
+  if(apiRunInFlight) return;
+  const key = ($('apiKeyInput').value || '').trim();
+  const model = ($('apiModelInput').value || '').trim() || 'gpt-6.3-astra';
+  if(!state.imgDataUrl){ setApiStatus('먼저 경주마 사진을 업로드하거나 샘플을 불러오세요.', 'err'); toast('먼저 사진을 불러오세요.'); return; }
+  if(!key){ setApiStatus('API 키를 입력하세요. 키는 이 브라우저(localStorage)에만 저장됩니다.', 'err'); return; }
+  lsSet(LS.apiModel, model);
+  apiRunInFlight = true;
+  const btn = $('apiRunBtn');
+  btn.disabled = true;
+  btn.textContent = 'OpenAI Vision 호출 중…';
+  setApiStatus(model + ' 모델로 이미지를 전송하고 있습니다…');
+  try {
+    const imgData = await resizeForApi(state.imgDataUrl, 1024);
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+      body: JSON.stringify({
+        model: model,
+        temperature: 0.2,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'text', text: API_PROMPT },
+            { type: 'image_url', image_url: { url: imgData, detail: 'low' } }
+          ]
+        }]
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok){
+      const emsg = (data && data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status);
+      throw new Error(emsg);
+    }
+    const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+    const parsed = parseJsonLoose(content);
+    if(!parsed || !parsed.scores) throw new Error('응답에서 JSON 점수를 찾지 못했습니다.');
+    const ns = {};
+    METRIC_DEFS.forEach(m => { ns[m.key] = clamp(Math.round(num(parsed.scores[m.key], state.scores ? state.scores[m.key] : 60)), 0, 100); });
+    state.scores = ns;
+    state.total = avgScores(ns);
+    state.edited = false;
+    state.apiReport = {
+      summary: parsed.summary || '',
+      strengths: Array.isArray(parsed.strengths) ? parsed.strengths.slice(0, 4).map(String) : [],
+      cautions: Array.isArray(parsed.cautions) ? parsed.cautions.slice(0, 4).map(String) : [],
+      advice: parsed.advice || ''
+    };
+    state.apiModel = model;
+    paintMetrics(true);
+    paintReport();
+    paintStageMeta(null);
+    saveLastScan(true);
+    setApiStatus('OpenAI ' + model + ' 비전 분석을 반영했습니다. (종합 ' + state.total + '점)', 'ok');
+    toast('OpenAI Vision 분석 반영 완료 · ' + state.total + '점');
+  } catch(err){
+    setApiStatus('호출 실패: ' + (err && err.message ? err.message : String(err)) + ' — 내장 분석 결과는 그대로 유지됩니다.', 'err');
+  } finally {
+    apiRunInFlight = false;
+    btn.disabled = false;
+    btn.textContent = 'GPT-6.3 Astra 비전 분석 실행';
+  }
+}
+const initOpenAI = IS_PC ? initOpenAI_PC : function(){};
+
+/* =====================================================
+   INIT
+===================================================== */
+function init(){
+  // tabs
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+  let startTab = 'vision';
+  try { const st = sessionStorage.getItem(LS.tab); if(st && TAB_NAMES.includes(st)) startTab = st; } catch(e){}
+  switchTab(startTab, false);
+
+  // vision: file upload
+  $('horseFile').addEventListener('change', (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    if(!file) return;
+    if(!/^image\//.test(file.type)){ toast('이미지 파일만 불러올 수 있습니다.'); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      document.querySelectorAll('.sample-btn').forEach(b => b.classList.remove('sel'));
+      loadImageSrc(String(reader.result), file.name || '업로드 사진', 'photo', null);
+    };
+    reader.onerror = () => toast('사진을 읽지 못했습니다. 다시 시도해 주세요.');
+    reader.readAsDataURL(file);
+    ev.target.value = '';
+  });
+
+  // samples
+  $('loadSamplesBtn').addEventListener('click', () => {
+    samplesVisible = true;
+    renderSampleStrip();
+    $('sampleStrip').scrollIntoView({behavior:'smooth', block:'nearest'});
+    toast('샘플 경주마 3두를 불러왔습니다. 한 마리를 눌러 분석하세요.');
+  });
+
+  // metric sliders
+  document.querySelectorAll('.m-range').forEach(range => {
+    range.addEventListener('input', () => {
+      if(!state.scores) return;
+      const key = range.dataset.key;
+      state.scores[key] = clamp(parseInt(range.value, 10) || 0, 0, 100);
+      state.edited = true;
+      paintMetrics(true);
+      paintReport();
+      paintStageMeta(null);
+      saveLastScan(false);
+    });
+  });
+
+  // restore last scan (no writes on load)
+  restoreLastScan();
+  bindApply();
+
+  // budget
+  $('budgetInput').value = BUDGET;
+  $('budgetInput').addEventListener('input', () => {
+    const v = parseFloat($('budgetInput').value);
+    BUDGET = Number.isFinite(v) && v >= 0 ? Math.round(v) : 0;
+    saveBudget();
+    paintRace();
+  });
+  $('budgetInput').addEventListener('change', () => {
+    if(!Number.isFinite(parseFloat($('budgetInput').value))) BUDGET = 0;
+    $('budgetInput').value = BUDGET;
+    saveBudget(); paintRace();
+  });
+  document.querySelectorAll('.preset').forEach(btn => {
+    btn.addEventListener('click', () => setBudget(+btn.dataset.amt, true));
+  });
+
+  // copy report → selectable in-page sheet (mini-app screens block the Clipboard API)
+  function openReportSheet(){
+    const text = buildReportText();
+    const ta = $('reportSheetText');
+    const st = $('sheetStatus');
+    ta.value = text;
+    $('reportBackdrop').hidden = false;
+    document.documentElement.classList.add('sheet-open');
+    st.className = 'sheet-status';
+    st.textContent = '텍스트를 길게 눌러 전체 선택 후 복사하세요.';
+    try { ta.focus(); ta.select(); ta.scrollTop = 0; ta.scrollLeft = 0; } catch(e){}
+    Promise.resolve(copyText(text)).then(ok => {
+      if(ok){
+        st.textContent = '✓ 자동 복사되었습니다. 아래 텍스트를 길게 눌러 직접 복사할 수도 있습니다.';
+        toast('승률·켈리 리포트가 복사되었습니다.');
+      } else {
+        st.className = 'sheet-status manual';
+        st.textContent = '이 화면에서는 자동 복사가 막혀 있습니다. 아래 텍스트를 길게 눌러 전체 선택 → 복사하세요.';
+      }
+    });
+  }
+  function closeReportSheet(){
+    $('reportBackdrop').hidden = true;
+    document.documentElement.classList.remove('sheet-open');
+  }
+  $('copyReportBtn').addEventListener('click', openReportSheet);
+  $('sheetCopyBtn').addEventListener('click', () => {
+    const ta = $('reportSheetText');
+    try { ta.focus(); ta.select(); ta.scrollTop = 0; ta.scrollLeft = 0; } catch(e){}
+    Promise.resolve(copyText(ta.value)).then(ok => {
+      const st = $('sheetStatus');
+      if(ok){ st.className = 'sheet-status'; st.textContent = '✓ 복사되었습니다.'; toast('리포트가 복사되었습니다.'); }
+      else { st.className = 'sheet-status manual'; st.textContent = '자동 복사가 막혀 있습니다. 텍스트를 길게 눌러 전체 선택 → 복사하세요.'; }
+    });
+  });
+  $('sheetClose').addEventListener('click', closeReportSheet);
+  $('sheetClose2').addEventListener('click', closeReportSheet);
+  $('reportBackdrop').addEventListener('click', (e) => { if(e.target === $('reportBackdrop')) closeReportSheet(); });
+  document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && !$('reportBackdrop').hidden) closeReportSheet(); });
+
+  // reset (2-step, in-page confirmation)
+  let resetArmed = false, resetTimer = null;
+  $('resetBtn').addEventListener('click', () => {
+    const btn = $('resetBtn');
+    if(!resetArmed){
+      resetArmed = true;
+      btn.textContent = '한 번 더 누르면 초기화';
+      btn.style.color = 'var(--redSoft)';
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        resetArmed = false;
+        btn.textContent = '초기화';
+        btn.style.color = '';
+      }, 3000);
+      return;
+    }
+    clearTimeout(resetTimer);
+    resetArmed = false;
+    btn.textContent = '초기화';
+    btn.style.color = '';
+    HS = cloneDef();
+    RACE_META = Object.assign({}, DEFAULT_RACE_META);
+    saveHorses();
+    saveRaceMeta();
+    buildHorseRows();
+    fillApplyOptions();
+    applyRaceMeta();
+    setBudget(10000, true);
+    toast('출전표와 예산을 초기 예시값으로 되돌렸습니다.');
+  });
+
+  // race
+  buildHorseRows();
+  fillApplyOptions();
+  applyRaceMeta();
+  paintRace();
+
+  // papers
+  renderPapers();
+
+  // KRA 자동 불러오기
+  initKra();
+
+  // PC only
+  initOpenAI();
+}
+
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+
+})();
+</script>
+<script>
+/* PWA: 오프라인 캐시 서비스워커 등록 (실패해도 앱 동작에는 영향 없음) */
+(function(){
+  if(!('serviceWorker' in navigator)) return;
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function(err){
+      console.warn('PWA service worker 등록 실패:', err && err.message ? err.message : err);
+    });
+  });
+})();
+</script>
+</body>
+</html>

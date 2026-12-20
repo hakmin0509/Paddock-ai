@@ -1,0 +1,38 @@
+{
+  "name": "예시장 AI · 경주마 컨디션 예측",
+  "short_name": "예시장 AI",
+  "description": "해외 논문 7선 기반 경주마 예시장 컨디션 비전 분석과 10두 승률·가치·Half-Kelly 배분 계산기. 오프라인에서도 동작하는 PWA.",
+  "lang": "ko",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1120",
+  "theme_color": "#10b981",
+  "categories": [
+    "sports",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
