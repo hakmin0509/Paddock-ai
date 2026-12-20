@@ -1,8 +1,8 @@
-/* 예시장 AI (Paddock AI) PWA 서비스워커 — paddock-ai-v1
+/* 예시장 AI (Paddock AI) PWA 서비스워커 — paddock-ai-v2
    앱 껍데기(HTML·매니페스트·아이콘)만 캐시해 오프라인 설치를 지원합니다.
-   OpenAI Vision API(api.openai.com)·공공데이터포털(apis.data.go.kr) 등
-   다른 출처 요청은 가로채지 않고 그대로 네트워크로 보냅니다. */
-const CACHE_NAME = "paddock-ai-v1";
+   Google Gemini API(generativelanguage.googleapis.com)·OpenAI Vision API(api.openai.com)·
+   공공데이터포털(apis.data.go.kr) 등 다른 출처 요청은 가로채지 않고 그대로 네트워크로 보냅니다. */
+const CACHE_NAME = "paddock-ai-v2";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -33,7 +33,7 @@ self.addEventListener("fetch", (event) => {
 
   let url;
   try { url = new URL(req.url); } catch (e) { return; }
-  // 다른 출처(OpenAI API, data.go.kr, 논문 링크)는 서비스워커가 가로채지 않음
+  // 다른 출처(Gemini API, OpenAI API, data.go.kr, 논문 링크)는 서비스워커가 가로채지 않음
   if (url.origin !== self.location.origin) return;
 
   // 화면 이동(navigation): 네트워크 우선, 실패하면 캐시된 index.html (오프라인 동작)

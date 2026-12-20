@@ -321,7 +321,7 @@ h1 .en{font-size:12px;font-weight:800;color:var(--gold);letter-spacing:.04em;mar
 }
 .api-report b{color:#7DD3FC;display:block;margin-bottom:3px;font-size:12px}
 
-/* PC-only OpenAI drawer */
+/* External AI vision API drawer (Google Gemini 무료 · OpenAI) */
 .api-drawer{margin-top:12px;border:1px solid rgba(56,189,248,.3);border-radius:13px;background:rgba(56,189,248,.045);overflow:hidden}
 .api-drawer summary{
   list-style:none;min-height:48px;padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;
@@ -333,9 +333,25 @@ h1 .en{font-size:12px;font-weight:800;color:var(--gold);letter-spacing:.04em;mar
 .api-body{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
 .api-field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:700}
 .api-field input{
-  min-height:44px;border-radius:10px;border:1px solid var(--line2);background:#0B1526;
+  min-height:44px;width:100%;border-radius:10px;border:1px solid var(--line2);background:#0B1526;
   color:var(--text);padding:0 12px;font-size:14px;font-weight:600;
 }
+.api-field select{
+  min-height:44px;width:100%;border-radius:10px;border:1px solid var(--line2);background-color:#0B1526;
+  color:var(--text);padding:0 30px 0 12px;font-size:14px;font-weight:600;color-scheme:dark;
+  -webkit-appearance:none;appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 16px) 19px,calc(100% - 11px) 19px;background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+}
+.api-note{padding:9px 11px;border-radius:10px;background:rgba(56,189,248,.055);border:1px solid rgba(56,189,248,.2)}
+.api-note[hidden]{display:none}
+.api-note .tiny{color:#C5D6EA}
+.api-link{
+  display:inline-flex;align-items:center;gap:4px;min-height:40px;margin-top:2px;
+  font-size:12.5px;font-weight:800;color:#86EFAC;text-decoration:underline;text-underline-offset:2px;
+}
+.api-link:hover{color:#B9F7D5}
+.api-link[hidden]{display:none}
 .api-status{font-size:12px;color:var(--muted);line-height:1.5;word-break:break-word}
 .api-status.ok{color:#86EFAC}
 .api-status.err{color:var(--redSoft)}
@@ -671,13 +687,25 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
             <div class="sample-strip" id="sampleStrip" hidden aria-label="샘플 경주마 선택"></div>
             
             <details class="api-drawer" id="apiDrawer">
-              <summary>OpenAI Vision API 직접 연결 (선택) · gpt-6.3-astra</summary>
+              <summary>🤖 외부 AI 비전 API 연결 (제미나이 무료 · GPT-6.3 Astra)</summary>
               <div class="api-body">
-                <p class="tiny">키를 넣지 않아도 내장 분석 엔진으로 100% 오프라인 동작합니다. 입력한 API 키는 이 브라우저(localStorage)에만 저장되며 OpenAI 호출에만 전송됩니다.</p>
-                <p class="tiny">기본 모델 <b style="color:#93D7FB">gpt-6.3-astra</b>는 텍스트·이미지·오디오·영상을 네이티브로 이해해 예시장 경주마 사진·영상 프레임 분석에 바로 쓸 수 있습니다. 다른 모델이 필요하면 <b>gpt-4o</b>를 대체 모델로 입력하세요.</p>
-                <label class="api-field"><span>API Key</span><input id="apiKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..."></label>
-                <label class="api-field"><span>모델명 (기본 gpt-6.3-astra · 대체 gpt-4o)</span><input id="apiModelInput" type="text" autocomplete="off" spellcheck="false" placeholder="gpt-6.3-astra (대체: gpt-4o)" value="gpt-6.3-astra"></label>
-                <button class="btn primary" id="apiRunBtn" type="button">GPT-6.3 Astra 비전 분석 실행</button>
+                <p class="tiny">키를 넣지 않아도 내장 분석 엔진으로 100% 오프라인 동작합니다. 입력한 API 키는 이 브라우저(localStorage)에만 저장되며, 선택한 제공자(Google Gemini 또는 OpenAI) 호출에만 전송됩니다.</p>
+                <label class="api-field"><span>AI 제공자</span>
+                  <select id="apiProvider" autocomplete="off">
+                    <option value="gemini" selected>Google Gemini (무료 API 지원 · 추천)</option>
+                    <option value="openai">OpenAI (GPT-6.3 Astra · 유료)</option>
+                  </select>
+                </label>
+                <div class="api-note" id="apiGeminiNote">
+                  <p class="tiny">Google Gemini는 <b style="color:#86EFAC">무료 API</b>로 예시장 사진을 분석합니다. 기본 모델 <b style="color:#93D7FB">gemini-2.5-flash</b>는 빠르고 무료 한도가 넉넉하며, 더 정밀한 판독이 필요하면 <b>gemini-2.5-pro</b>로 바꿔 입력하세요.</p>
+                  <a class="api-link" id="apiGeminiLink" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">🔑 Google AI Studio 무료 키 발급받기 ↗</a>
+                </div>
+                <div class="api-note" id="apiOpenaiNote" hidden>
+                  <p class="tiny">기본 모델 <b style="color:#93D7FB">gpt-6.3-astra</b>는 텍스트·이미지·오디오·영상을 네이티브로 이해해 예시장 경주마 사진·영상 프레임 분석에 바로 쓸 수 있습니다. 다른 모델이 필요하면 <b>gpt-4o</b>를 대체 모델로 입력하세요. OpenAI API는 사용량에 따라 과금됩니다.</p>
+                </div>
+                <label class="api-field"><span id="apiKeyLabel">Gemini API Key (Google AI Studio 무료 발급)</span><input id="apiKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="AIza..."></label>
+                <label class="api-field"><span id="apiModelLabel">모델명 (기본 gemini-2.5-flash · 대체 gemini-2.5-pro)</span><input id="apiModelInput" type="text" autocomplete="off" spellcheck="false" placeholder="gemini-2.5-flash (또는 gemini-2.5-pro)" value="gemini-2.5-flash"></label>
+                <button class="btn primary" id="apiRunBtn" type="button">✨ Gemini 무료 비전 분석 실행</button>
                 <div class="api-status" id="apiStatus" role="status">내장 분석 엔진 사용 중 (오프라인 OK)</div>
               </div>
             </details>
@@ -958,8 +986,11 @@ const LS = {
   horses: 'paddock_horses',
   lastScan: 'paddock_last_scan',
   tab: 'paddock_tab',
+  apiProvider: 'paddock_ai_provider',
   apiKey: 'paddock_openai_key',
   apiModel: 'paddock_openai_model',
+  geminiKey: 'paddock_gemini_key',
+  geminiModel: 'paddock_gemini_model',
   kraKey: 'paddock_kra_key',
   raceMeta: 'paddock_race_meta'
 };
@@ -1482,7 +1513,8 @@ const state = {
   scannedAt: null,
   edited: false,
   apiReport: null,
-  apiModel: ''
+  apiModel: '',
+  apiProvider: ''
 };
 
 function avgScores(s){
@@ -1669,6 +1701,7 @@ function loadImageSrc(dataUrl, name, source, thumbSrc){
   state.scanSource = source;
   state.apiReport = null;
   state.apiModel = '';
+  state.apiProvider = '';
 
   const img = $('scanImg');
   img.hidden = false;
@@ -1798,14 +1831,19 @@ function paintReport(){
   const highCount = items.filter(x => x.v >= 75).length;
   const summaryLine = `5개 지표 중 ${highCount}개가 75점 이상입니다. ${g.label} 등급으로 판정되었습니다.`;
 
-  const apiModelNote = state.apiReport && state.apiModel ? ` · OpenAI ${esc(state.apiModel)} 응답 반영` : '';
+  const isGemini = state.apiProvider === 'gemini';
+  const providerLabel = isGemini ? 'Google Gemini' : 'OpenAI';
+  const apiModelNote = state.apiReport && state.apiModel ? ` · ${providerLabel} ${esc(state.apiModel)} 응답 반영` : '';
   let apiBlock = '';
   if(state.apiReport){
     const ar = state.apiReport;
-    apiBlock = `<div class="api-report"><b>OpenAI Vision API 응답 (${esc(state.apiModel || 'model')})</b>${ar.summary ? esc(ar.summary) + '<br>' : ''}${(ar.strengths && ar.strengths.length) ? '· 강점: ' + ar.strengths.map(esc).join(' / ') + '<br>' : ''}${(ar.cautions && ar.cautions.length) ? '· 주의: ' + ar.cautions.map(esc).join(' / ') + '<br>' : ''}${ar.advice ? '· 조언: ' + esc(ar.advice) : ''}</div>`;
+    const blockTitle = isGemini
+      ? `Google Gemini API 응답 (${esc(state.apiModel || 'model')})`
+      : `OpenAI Vision API 응답 (${esc(state.apiModel || 'model')})`;
+    apiBlock = `<div class="api-report"><b>${blockTitle}</b>${ar.summary ? esc(ar.summary) + '<br>' : ''}${(ar.strengths && ar.strengths.length) ? '· 강점: ' + ar.strengths.map(esc).join(' / ') + '<br>' : ''}${(ar.cautions && ar.cautions.length) ? '· 주의: ' + ar.cautions.map(esc).join(' / ') + '<br>' : ''}${ar.advice ? '· 조언: ' + esc(ar.advice) : ''}</div>`;
   }
 
-  tag.textContent = state.apiReport && state.apiModel ? `OpenAI · ${state.apiModel}` : 'GPT-6.3 Astra 스타일';
+  tag.textContent = state.apiReport && state.apiModel ? `${isGemini ? 'Gemini' : 'OpenAI'} · ${state.apiModel}` : 'GPT-6.3 Astra 스타일';
   tag.classList.toggle('api', !!(state.apiReport && state.apiModel));
 
   body.innerHTML = `
@@ -1851,6 +1889,7 @@ function saveLastScan(immediate){
       edited: state.edited,
       apiReport: state.apiReport || null,
       apiModel: state.apiModel || '',
+      apiProvider: state.apiProvider || '',
       thumb: state.thumbDataUrl || null
     };
     const ok = lsSet(LS.lastScan, JSON.stringify(payload));
@@ -1884,6 +1923,7 @@ function restoreLastScan(){
   state.edited = !!p.edited;
   state.apiReport = p.apiReport || null;
   state.apiModel = p.apiModel || '';
+  state.apiProvider = p.apiProvider || (p.apiModel ? 'openai' : '');
   state.thumbDataUrl = p.thumb || null;
   state.imgDataUrl = p.thumb || null;
 
@@ -2263,21 +2303,102 @@ async function kraFetchDirect(key, meet, rcDate, rcNo){
 }
 
 /* =====================================================
-   PC-ONLY: OpenAI Vision API drawer
+   EXTERNAL AI VISION API drawer (Google Gemini 무료 · OpenAI)
 ===================================================== */
 let apiRunInFlight = false;
+let apiProvider = 'gemini';
+const AI_PROVIDERS = {
+  gemini: {
+    label: 'Google Gemini',
+    short: 'Gemini',
+    keyLS: LS.geminiKey,
+    modelLS: LS.geminiModel,
+    defaultModel: 'gemini-2.5-flash',
+    keyPlaceholder: 'AIza...',
+    modelPlaceholder: 'gemini-2.5-flash (또는 gemini-2.5-pro)',
+    keyLabel: 'Gemini API Key (Google AI Studio 무료 발급)',
+    modelLabel: '모델명 (기본 gemini-2.5-flash · 대체 gemini-2.5-pro)',
+    runIdle: '✨ Gemini 무료 비전 분석 실행',
+    runBusy: 'Gemini Vision 호출 중…'
+  },
+  openai: {
+    label: 'OpenAI',
+    short: 'OpenAI',
+    keyLS: LS.apiKey,
+    modelLS: LS.apiModel,
+    defaultModel: 'gpt-6.3-astra',
+    keyPlaceholder: 'sk-...',
+    modelPlaceholder: 'gpt-6.3-astra (대체: gpt-4o)',
+    keyLabel: 'OpenAI API Key',
+    modelLabel: '모델명 (기본 gpt-6.3-astra · 대체 gpt-4o)',
+    runIdle: 'GPT-6.3 Astra 비전 분석 실행',
+    runBusy: 'OpenAI Vision 호출 중…'
+  }
+};
+
+function normalizeProvider(v){ return v === 'openai' ? 'openai' : 'gemini'; }
+
 function initOpenAI_PC(){
   if(!IS_PC || !$('apiDrawer')) return;
+  const keyIn = $('apiKeyInput'), modelIn = $('apiModelInput'), providerSel = $('apiProvider');
+  const runBtn = $('apiRunBtn');
+  apiProvider = normalizeProvider(lsGet(LS.apiProvider));
+  providerSel.value = apiProvider;
+  syncProviderUi(true);
+
+  keyIn.addEventListener('input', () => {
+    lsSet(AI_PROVIDERS[apiProvider].keyLS, keyIn.value.trim());
+  });
+  modelIn.addEventListener('input', () => {
+    lsSet(AI_PROVIDERS[apiProvider].modelLS, modelIn.value.trim());
+  });
+  providerSel.addEventListener('change', () => {
+    apiProvider = normalizeProvider(providerSel.value);
+    lsSet(LS.apiProvider, apiProvider);
+    syncProviderUi(true);
+  });
+  runBtn.addEventListener('click', runApiVision);
+}
+
+/* 선택한 제공자에 맞춰 라벨·기본값·발급 링크·저장된 키를 전환합니다. */
+function syncProviderUi(showSavedStatus){
+  const p = AI_PROVIDERS[apiProvider];
+  lsSet(LS.apiProvider, apiProvider);
+  const providerSel = $('apiProvider');
+  if(providerSel) providerSel.value = apiProvider;
   const keyIn = $('apiKeyInput'), modelIn = $('apiModelInput');
-  const statusEl = $('apiStatus'), runBtn = $('apiRunBtn');
-  const savedKey = lsGet(LS.apiKey) || '';
-  const savedModel = lsGet(LS.apiModel) || '';
-  keyIn.value = savedKey;
-  modelIn.value = savedModel || 'gpt-6.3-astra';
-  if(savedKey) setApiStatus('저장된 API 키가 이 브라우저에 있습니다. 사진을 불러온 뒤 실행하세요.', 'ok');
-  keyIn.addEventListener('input', () => { lsSet(LS.apiKey, keyIn.value.trim()); });
-  modelIn.addEventListener('input', () => { lsSet(LS.apiModel, modelIn.value.trim()); });
-  runBtn.addEventListener('click', runOpenAIVision);
+  if(keyIn){
+    keyIn.value = lsGet(p.keyLS) || '';
+    keyIn.placeholder = p.keyPlaceholder;
+  }
+  if(modelIn){
+    let savedModel = lsGet(p.modelLS);
+    if(savedModel == null || !String(savedModel).trim()){
+      savedModel = p.defaultModel;
+      lsSet(p.modelLS, savedModel);
+    }
+    modelIn.value = savedModel;
+    modelIn.placeholder = p.modelPlaceholder;
+  }
+  if($('apiKeyLabel')) $('apiKeyLabel').textContent = p.keyLabel;
+  if($('apiModelLabel')) $('apiModelLabel').textContent = p.modelLabel;
+  const isGemini = apiProvider === 'gemini';
+  if($('apiGeminiNote')) $('apiGeminiNote').hidden = !isGemini;
+  if($('apiOpenaiNote')) $('apiOpenaiNote').hidden = isGemini;
+  if($('apiGeminiLink')){
+    $('apiGeminiLink').hidden = !isGemini;
+    if(isGemini) $('apiGeminiLink').href = 'https://aistudio.google.com/apikey';
+  }
+  if($('apiRunBtn') && !apiRunInFlight) $('apiRunBtn').textContent = p.runIdle;
+  if(!showSavedStatus || apiRunInFlight) return;
+  const savedKey = (lsGet(p.keyLS) || '').trim();
+  if(savedKey){
+    setApiStatus(p.label + ' API 키가 이 브라우저에 저장되어 있습니다. 사진을 불러온 뒤 실행하세요.', 'ok');
+  } else {
+    setApiStatus('내장 분석 엔진 사용 중 (오프라인 OK)' + (isGemini
+      ? ' · Google AI Studio에서 무료 Gemini 키를 발급받아 연결할 수 있습니다.'
+      : ' · OpenAI 키를 연결할 수 있습니다.'), '');
+  }
 }
 function setApiStatus(msg, cls){
   const el = $('apiStatus');
@@ -2303,6 +2424,14 @@ function resizeForApi(dataUrl, maxW){
     img.src = dataUrl;
   });
 }
+function splitImageDataUrl(dataUrl){
+  const s = String(dataUrl || '');
+  const m = /^data:([^;,]+)(?:;[^,]*)?;base64,(.+)$/i.exec(s);
+  if(m) return { mime: m[1], data: m[2] };
+  const i = s.indexOf(',');
+  if(i >= 0 && /;base64/i.test(s.slice(0, i))) return { mime: 'image/jpeg', data: s.slice(i + 1) };
+  return null;
+}
 const API_PROMPT = [
   '당신은 경주마 예시장(paddock) 컨디션 비전 분석가입니다.',
   '첨부한 경주마 사진을 분석해 5개 지표를 0~100 정수로 평가하세요:',
@@ -2326,67 +2455,136 @@ function parseJsonLoose(text){
   try { return JSON.parse(t); } catch(e){ return null; }
 }
 
-async function runOpenAIVision(){
+function geminiHttpHint(status){
+  if(status === 400) return '요청 형식 오류 — 모델명(gemini-2.5-flash)과 API 키를 확인하세요.';
+  if(status === 401 || status === 403) return 'API 키가 유효하지 않거나 권한이 없습니다. Google AI Studio에서 발급한 Gemini 키를 다시 확인하세요.';
+  if(status === 404) return '모델을 찾을 수 없습니다. 모델명을 gemini-2.5-flash로 확인하세요.';
+  if(status === 429) return '무료 사용 한도를 초과했습니다. 잠시 후 다시 시도하세요.';
+  if(status >= 500) return 'Google 서버 오류입니다. 잠시 후 다시 시도하세요.';
+  return '';
+}
+
+/* Google Gemini generateContent (무료 API) */
+async function requestGeminiVision(key, model){
+  const imgData = await resizeForApi(state.imgDataUrl, 1024);
+  const imgParts = splitImageDataUrl(imgData);
+  if(!imgParts || !imgParts.data) throw new Error('이미지를 JPEG(base64)로 변환하지 못했습니다.');
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key);
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{
+        role: 'user',
+        parts: [
+          { text: API_PROMPT },
+          { inline_data: { mime_type: 'image/jpeg', data: imgParts.data } }
+        ]
+      }],
+      generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
+    })
+  });
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok){
+    const apiMsg = (data && data.error && data.error.message) ? data.error.message : '';
+    const hint = geminiHttpHint(res.status);
+    throw new Error('HTTP ' + res.status + (hint ? ' · ' + hint : '') + (apiMsg ? ' (' + apiMsg + ')' : ''));
+  }
+  const cand = data && data.candidates && data.candidates[0];
+  const respParts = cand && cand.content && cand.content.parts;
+  let text = '';
+  if(Array.isArray(respParts)) text = respParts.map(x => (x && typeof x.text === 'string') ? x.text : '').join('');
+  if(!text && cand && cand.finishReason === 'SAFETY'){
+    throw new Error('Google Gemini가 안전 정책(SAFETY)으로 응답을 차단했습니다. 다른 사진으로 시도해 주세요.');
+  }
+  const parsed = parseJsonLoose(text);
+  if(!parsed || !parsed.scores) throw new Error('Google Gemini 응답에서 JSON 점수를 찾지 못했습니다.');
+  return parsed;
+}
+
+/* OpenAI /v1/chat/completions (기존 gpt-6.3-astra 로직 유지) */
+async function requestOpenAIVision(key, model){
+  const imgData = await resizeForApi(state.imgDataUrl, 1024);
+  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+    body: JSON.stringify({
+      model: model,
+      temperature: 0.2,
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'text', text: API_PROMPT },
+          { type: 'image_url', image_url: { url: imgData, detail: 'low' } }
+        ]
+      }]
+    })
+  });
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok){
+    const apiMsg = (data && data.error && data.error.message) ? data.error.message : '';
+    throw new Error('HTTP ' + res.status + (apiMsg ? ' (' + apiMsg + ')' : ''));
+  }
+  const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  const parsed = parseJsonLoose(content);
+  if(!parsed || !parsed.scores) throw new Error('응답에서 JSON 점수를 찾지 못했습니다.');
+  return parsed;
+}
+
+/* Gemini·OpenAI 공통: 슬라이더·종합점수·리포트에 동일하게 반영 */
+function applyApiResult(parsed, model, provider){
+  const ns = {};
+  METRIC_DEFS.forEach(m => { ns[m.key] = clamp(Math.round(num(parsed.scores[m.key], state.scores ? state.scores[m.key] : 60)), 0, 100); });
+  state.scores = ns;
+  state.total = avgScores(ns);
+  state.edited = false;
+  const strengthsRaw = Array.isArray(parsed.strengths) ? parsed.strengths : (parsed.strengths ? [parsed.strengths] : []);
+  const cautRaw = parsed.cautions != null ? parsed.cautions : parsed.caution;
+  const cautionsRaw = Array.isArray(cautRaw) ? cautRaw : (cautRaw ? [cautRaw] : []);
+  state.apiReport = {
+    summary: parsed.summary || '',
+    strengths: strengthsRaw.slice(0, 4).map(String),
+    cautions: cautionsRaw.slice(0, 4).map(String),
+    advice: parsed.advice || ''
+  };
+  state.apiModel = model;
+  state.apiProvider = provider;
+  paintMetrics(true);
+  paintReport();
+  paintStageMeta(null);
+  saveLastScan(true);
+}
+
+async function runApiVision(){
   if(apiRunInFlight) return;
+  const provider = apiProvider;
+  const p = AI_PROVIDERS[provider];
   const key = ($('apiKeyInput').value || '').trim();
-  const model = ($('apiModelInput').value || '').trim() || 'gpt-6.3-astra';
+  const model = ($('apiModelInput').value || '').trim() || p.defaultModel;
   if(!state.imgDataUrl){ setApiStatus('먼저 경주마 사진을 업로드하거나 샘플을 불러오세요.', 'err'); toast('먼저 사진을 불러오세요.'); return; }
-  if(!key){ setApiStatus('API 키를 입력하세요. 키는 이 브라우저(localStorage)에만 저장됩니다.', 'err'); return; }
-  lsSet(LS.apiModel, model);
+  if(!key){ setApiStatus(p.label + ' API 키를 입력하세요. 키는 이 브라우저(localStorage)에만 저장됩니다.', 'err'); return; }
+  lsSet(p.keyLS, key);
+  lsSet(p.modelLS, model);
   apiRunInFlight = true;
   const btn = $('apiRunBtn');
   btn.disabled = true;
-  btn.textContent = 'OpenAI Vision 호출 중…';
-  setApiStatus(model + ' 모델로 이미지를 전송하고 있습니다…');
+  btn.textContent = p.runBusy;
+  setApiStatus(p.label + ' ' + model + ' 모델로 이미지를 전송하고 있습니다…');
   try {
-    const imgData = await resizeForApi(state.imgDataUrl, 1024);
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
-      body: JSON.stringify({
-        model: model,
-        temperature: 0.2,
-        messages: [{
-          role: 'user',
-          content: [
-            { type: 'text', text: API_PROMPT },
-            { type: 'image_url', image_url: { url: imgData, detail: 'low' } }
-          ]
-        }]
-      })
-    });
-    const data = await res.json().catch(() => ({}));
-    if(!res.ok){
-      const emsg = (data && data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status);
-      throw new Error(emsg);
-    }
-    const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-    const parsed = parseJsonLoose(content);
-    if(!parsed || !parsed.scores) throw new Error('응답에서 JSON 점수를 찾지 못했습니다.');
-    const ns = {};
-    METRIC_DEFS.forEach(m => { ns[m.key] = clamp(Math.round(num(parsed.scores[m.key], state.scores ? state.scores[m.key] : 60)), 0, 100); });
-    state.scores = ns;
-    state.total = avgScores(ns);
-    state.edited = false;
-    state.apiReport = {
-      summary: parsed.summary || '',
-      strengths: Array.isArray(parsed.strengths) ? parsed.strengths.slice(0, 4).map(String) : [],
-      cautions: Array.isArray(parsed.cautions) ? parsed.cautions.slice(0, 4).map(String) : [],
-      advice: parsed.advice || ''
-    };
-    state.apiModel = model;
-    paintMetrics(true);
-    paintReport();
-    paintStageMeta(null);
-    saveLastScan(true);
-    setApiStatus('OpenAI ' + model + ' 비전 분석을 반영했습니다. (종합 ' + state.total + '점)', 'ok');
-    toast('OpenAI Vision 분석 반영 완료 · ' + state.total + '점');
+    const parsed = provider === 'gemini' ? await requestGeminiVision(key, model) : await requestOpenAIVision(key, model);
+    applyApiResult(parsed, model, provider);
+    setApiStatus(p.label + ' ' + model + ' 비전 분석을 반영했습니다. (종합 ' + state.total + '점)', 'ok');
+    toast((provider === 'gemini' ? 'Gemini 비전 분석 반영 완료 · ' : 'OpenAI Vision 분석 반영 완료 · ') + state.total + '점');
   } catch(err){
-    setApiStatus('호출 실패: ' + (err && err.message ? err.message : String(err)) + ' — 내장 분석 결과는 그대로 유지됩니다.', 'err');
+    const raw = (err && err.message) ? err.message : String(err);
+    const msg = /Failed to fetch|NetworkError|Load failed/i.test(raw)
+      ? '네트워크에 연결하지 못했습니다. 인터넷 연결을 확인하세요.'
+      : raw;
+    setApiStatus((provider === 'gemini' ? 'Google Gemini' : 'OpenAI') + ' 호출 실패: ' + msg + ' — 기존 스캔 결과는 그대로 유지됩니다.', 'err');
   } finally {
     apiRunInFlight = false;
     btn.disabled = false;
-    btn.textContent = 'GPT-6.3 Astra 비전 분석 실행';
+    btn.textContent = AI_PROVIDERS[apiProvider].runIdle;
   }
 }
 const initOpenAI = IS_PC ? initOpenAI_PC : function(){};
