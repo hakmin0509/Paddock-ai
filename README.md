@@ -10,7 +10,7 @@
 - **10두 출전표 · 승률·켈리** — 600m 스프린트, 보폭 변화, 배당률, 컨디션 점수를 합산해 승률(합계 100%)·가치 지수·Half-Kelly 배분 금액을 계산합니다.
 - **적용 논문 7선 & 촬영 팁** — JRA TabTransformer, UPenn 켈리 베팅, 호주·브라질 보폭/부상 필터, 스마트폰 보행 비대칭(2.2mm), EquiFACS 표정, Horse Grimace Scale CNN 등 해외 논문 7편의 DOI·PMC 원문 링크.
 - **선택 기능**
-  - **Google Gemini 무료 API**(기본 · 추천) — [Google AI Studio](https://aistudio.google.com/apikey)에서 무료 키를 받아 `gemini-2.5-flash`(기본, 대체 `gemini-2.5-pro`)로 예시장 사진을 분석합니다. 키는 `localStorage`(`paddock_gemini_key`)에만 저장됩니다.
+  - **Google Gemini 무료 API**(기본 · 추천) — [Google AI Studio](https://aistudio.google.com/apikey)에서 무료 키를 받아 `gemini-3.5-flash-lite`(기본, 대체 `gemini-3.5-pro` / `gemini-3.5-flash`)로 예시장 사진을 분석합니다. 키는 `localStorage`(`paddock_gemini_key`)에만 저장됩니다.
   - OpenAI Vision API(`gpt-6.3-astra`, 대체 `gpt-4o`) 직접 연결 — 키는 `localStorage`(`paddock_openai_key`)에만 저장됩니다.
   - 한국마사회(KRA) 출전표 자동 불러오기 — 공공데이터포털 인증키(무료, 하루 3,000건)를 입력하면 `localStorage`(`paddock_kra_key`)에만 저장됩니다.
 
@@ -32,6 +32,6 @@
 |---|---|
 | `index.html` | 앱 전체 (화면·스타일·내장 비전 분석·승률/켈리 계산·KRA/Gemini/OpenAI 연결·서비스워커 등록) |
 | `manifest.webmanifest` | PWA 매니페스트 (이름, 테마 `#10b981`, 배경 `#0b1120`, 아이콘) |
-| `sw.js` | 서비스워커 `paddock-ai-v2` — HTML·매니페스트·아이콘 오프라인 캐시 (외부 API는 통과) |
+| `sw.js` | 서비스워커 `paddock-ai-v3` — HTML·매니페스트·아이콘 오프라인 캐시 (외부 API는 통과) |
 | `icon-192.png` / `icon-512.png` | 앱 아이콘 (네이비 배경 + 금색 경주마 + 에메랄드 스캔 프레임) |
 | `icon.svg` | 아이콘 원본 벡터 |

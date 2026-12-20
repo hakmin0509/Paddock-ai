@@ -697,14 +697,14 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
                   </select>
                 </label>
                 <div class="api-note" id="apiGeminiNote">
-                  <p class="tiny">Google Gemini는 <b style="color:#86EFAC">무료 API</b>로 예시장 사진을 분석합니다. 기본 모델 <b style="color:#93D7FB">gemini-2.5-flash</b>는 빠르고 무료 한도가 넉넉하며, 더 정밀한 판독이 필요하면 <b>gemini-2.5-pro</b>로 바꿔 입력하세요.</p>
+                  <p class="tiny">Google Gemini는 <b style="color:#86EFAC">무료 API</b>로 예시장 사진을 분석합니다. 기본 모델 <b style="color:#93D7FB">gemini-3.5-flash-lite</b>는 빠르고 무료 한도가 넉넉하며, 더 정밀한 판독이 필요하면 <b>gemini-3.5-pro</b> 또는 <b>gemini-3.5-flash</b>로 바꿔 입력하세요.</p>
                   <a class="api-link" id="apiGeminiLink" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">🔑 Google AI Studio 무료 키 발급받기 ↗</a>
                 </div>
                 <div class="api-note" id="apiOpenaiNote" hidden>
                   <p class="tiny">기본 모델 <b style="color:#93D7FB">gpt-6.3-astra</b>는 텍스트·이미지·오디오·영상을 네이티브로 이해해 예시장 경주마 사진·영상 프레임 분석에 바로 쓸 수 있습니다. 다른 모델이 필요하면 <b>gpt-4o</b>를 대체 모델로 입력하세요. OpenAI API는 사용량에 따라 과금됩니다.</p>
                 </div>
                 <label class="api-field"><span id="apiKeyLabel">Gemini API Key (Google AI Studio 무료 발급)</span><input id="apiKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="AIza..."></label>
-                <label class="api-field"><span id="apiModelLabel">모델명 (기본 gemini-2.5-flash · 대체 gemini-2.5-pro)</span><input id="apiModelInput" type="text" autocomplete="off" spellcheck="false" placeholder="gemini-2.5-flash (또는 gemini-2.5-pro)" value="gemini-2.5-flash"></label>
+                <label class="api-field"><span id="apiModelLabel">모델명 (기본 gemini-3.5-flash-lite · 대체 gemini-3.5-pro / gemini-3.5-flash)</span><input id="apiModelInput" type="text" autocomplete="off" spellcheck="false" placeholder="gemini-3.5-flash-lite (또는 gemini-3.5-pro / gemini-3.5-flash)" value="gemini-3.5-flash-lite"></label>
                 <button class="btn primary" id="apiRunBtn" type="button">✨ Gemini 무료 비전 분석 실행</button>
                 <div class="api-status" id="apiStatus" role="status">내장 분석 엔진 사용 중 (오프라인 OK)</div>
               </div>
@@ -2313,11 +2313,12 @@ const AI_PROVIDERS = {
     short: 'Gemini',
     keyLS: LS.geminiKey,
     modelLS: LS.geminiModel,
-    defaultModel: 'gemini-2.5-flash',
+    defaultModel: 'gemini-3.5-flash-lite',
+    legacyModels: ['gemini-2.5-flash', 'models/gemini-2.5-flash', 'gemini-2.5-flash-latest'],
     keyPlaceholder: 'AIza...',
-    modelPlaceholder: 'gemini-2.5-flash (또는 gemini-2.5-pro)',
+    modelPlaceholder: 'gemini-3.5-flash-lite (또는 gemini-3.5-pro / gemini-3.5-flash)',
     keyLabel: 'Gemini API Key (Google AI Studio 무료 발급)',
-    modelLabel: '모델명 (기본 gemini-2.5-flash · 대체 gemini-2.5-pro)',
+    modelLabel: '모델명 (기본 gemini-3.5-flash-lite · 대체 gemini-3.5-pro / gemini-3.5-flash)',
     runIdle: '✨ Gemini 무료 비전 분석 실행',
     runBusy: 'Gemini Vision 호출 중…'
   },
@@ -2374,6 +2375,10 @@ function syncProviderUi(showSavedStatus){
   if(modelIn){
     let savedModel = lsGet(p.modelLS);
     if(savedModel == null || !String(savedModel).trim()){
+      savedModel = p.defaultModel;
+      lsSet(p.modelLS, savedModel);
+    } else if(p.legacyModels && p.legacyModels.indexOf(String(savedModel).trim()) >= 0){
+      /* 예전 기본 모델(gemini-2.5-flash)은 Google이 신규 사용자에게 차단 → 최신 기본 모델로 자동 이전 */
       savedModel = p.defaultModel;
       lsSet(p.modelLS, savedModel);
     }
@@ -2456,9 +2461,9 @@ function parseJsonLoose(text){
 }
 
 function geminiHttpHint(status){
-  if(status === 400) return '요청 형식 오류 — 모델명(gemini-2.5-flash)과 API 키를 확인하세요.';
+  if(status === 400) return '요청 형식 오류 — 모델명(gemini-3.5-flash-lite)과 API 키를 확인하세요.';
   if(status === 401 || status === 403) return 'API 키가 유효하지 않거나 권한이 없습니다. Google AI Studio에서 발급한 Gemini 키를 다시 확인하세요.';
-  if(status === 404) return '모델을 찾을 수 없습니다. 모델명을 gemini-2.5-flash로 확인하세요.';
+  if(status === 404) return '모델을 찾을 수 없습니다. 모델명을 gemini-3.5-flash-lite로 확인하세요.';
   if(status === 429) return '무료 사용 한도를 초과했습니다. 잠시 후 다시 시도하세요.';
   if(status >= 500) return 'Google 서버 오류입니다. 잠시 후 다시 시도하세요.';
   return '';
