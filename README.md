@@ -32,6 +32,8 @@
 |---|---|
 | `index.html` | 앱 전체 (화면·스타일·내장 비전 분석·승률/켈리 계산·KRA/Gemini/OpenAI 연결·서비스워커 등록) |
 | `manifest.webmanifest` | PWA 매니페스트 (이름, 테마 `#10b981`, 배경 `#0b1120`, 아이콘) |
-| `sw.js` | 서비스워커 `paddock-ai-v3` — HTML·매니페스트·아이콘 오프라인 캐시 (외부 API는 통과) |
+| `intro.html` | 소개 페이지 — 히어로·3단계 사용법·주요 특징·예시 출전표·논문 7선·FAQ·앱 열기 (`./`) |
+| `assets/intro-1.jpg` ~ `intro-3.jpg` | 소개 페이지에 넣은 실제 앱 화면 3장 (390×844 @2x) |
+| `sw.js` | 서비스워커 `paddock-ai-v4` — HTML·매니페스트·아이콘 오프라인 캐시 (외부 API는 통과). 앱 껍데기 응답만 index.html 캐시에 저장해 intro.html 이동이 덮어쓰지 않음 |
 | `icon-192.png` / `icon-512.png` | 앱 아이콘 (네이비 배경 + 금색 경주마 + 에메랄드 스캔 프레임) |
 | `icon.svg` | 아이콘 원본 벡터 |
